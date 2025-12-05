@@ -7,6 +7,110 @@
 // bookmarks: Array<{id: string, name: string, url: string, icon: string}>
 // todos: Array<{id: string, text: string, completed: boolean}>
 // settings: {wallpaper: string, searchEngine: string}
+// tabBroSettings: {suspendEnabled: boolean, suspendAfterMinutes: number, ...}
+
+// ============================================================================
+// TAB MANAGEMENT
+// ============================================================================
+let tabBroSettings = {
+  suspendEnabled: true,
+  suspendAfterMinutes: 30,
+  deduplicateEnabled: true,
+  tabLimitEnabled: false,
+  maxTabs: 20,
+  autoCloseEnabled: false,
+  autoCloseMainTabMinutes: 10,
+  autoCloseSecondaryTabMinutes: 1,
+};
+
+async function loadTabBroSettings() {
+  try {
+    const response = await chrome.runtime.sendMessage({ action: 'getSettings' });
+    if (response && response.settings) {
+      tabBroSettings = { ...tabBroSettings, ...response.settings };
+      populateTabBroSettings();
+    }
+  } catch (error) {
+    console.error('Failed to load TabBro settings:', error);
+  }
+}
+
+async function saveTabBroSettings() {
+  try {
+    await chrome.runtime.sendMessage({
+      action: 'updateSettings',
+      settings: tabBroSettings
+    });
+  } catch (error) {
+    console.error('Failed to save TabBro settings:', error);
+  }
+}
+
+function populateTabBroSettings() {
+  document.getElementById('tab-suspend-enabled').checked = tabBroSettings.suspendEnabled;
+  document.getElementById('suspend-after-minutes').value = tabBroSettings.suspendAfterMinutes;
+  document.getElementById('deduplicate-enabled').checked = tabBroSettings.deduplicateEnabled;
+  document.getElementById('tab-limit-enabled').checked = tabBroSettings.tabLimitEnabled;
+  document.getElementById('max-tabs').value = tabBroSettings.maxTabs;
+  document.getElementById('auto-close-enabled').checked = tabBroSettings.autoCloseEnabled;
+  document.getElementById('auto-close-main').value = tabBroSettings.autoCloseMainTabMinutes;
+  document.getElementById('auto-close-secondary').value = tabBroSettings.autoCloseSecondaryTabMinutes;
+}
+
+async function updateTabStats() {
+  try {
+    const response = await chrome.runtime.sendMessage({ action: 'getTabStats' });
+    if (response) {
+      document.getElementById('total-tabs').textContent = response.totalTabs || 0;
+      document.getElementById('suspended-tabs').textContent = response.suspendedTabs || 0;
+    }
+  } catch (error) {
+    console.error('Failed to update tab stats:', error);
+  }
+}
+
+// Update stats every 5 seconds
+setInterval(updateTabStats, 5000);
+
+// Tab action buttons
+document.getElementById('find-duplicates-btn').addEventListener('click', async () => {
+  try {
+    const response = await chrome.runtime.sendMessage({ action: 'findDuplicates' });
+    if (response && response.duplicates && response.duplicates.length > 0) {
+      const message = `Found ${response.duplicates.length} duplicate URL(s). Close them?`;
+      if (confirm(message)) {
+        const closeResponse = await chrome.runtime.sendMessage({ action: 'closeDuplicates' });
+        alert(`Closed ${closeResponse.closed} duplicate tabs`);
+        updateTabStats();
+      }
+    } else {
+      alert('No duplicate tabs found!');
+    }
+  } catch (error) {
+    console.error('Find duplicates error:', error);
+    alert('Failed to find duplicates');
+  }
+});
+
+document.getElementById('suspend-heavy-btn').addEventListener('click', async () => {
+  try {
+    await chrome.runtime.sendMessage({ action: 'suspendAllHeavy' });
+    alert('Heavy tabs suspended');
+    updateTabStats();
+  } catch (error) {
+    console.error('Suspend heavy tabs error:', error);
+    alert('Failed to suspend tabs');
+  }
+});
+
+document.getElementById('reopen-closed-btn').addEventListener('click', async () => {
+  try {
+    await chrome.runtime.sendMessage({ action: 'reopenLastClosed' });
+  } catch (error) {
+    console.error('Reopen closed tab error:', error);
+    alert('Failed to reopen last closed tab');
+  }
+});
 
 // ============================================================================
 // CLOCK
@@ -31,9 +135,6 @@ let settings = {
   showWeather: true,
   showTodos: true,
   showNotes: true,
-  showTimer: true,
-  showQuicklinks: true,
-  timerDuration: 25,
 };
 
 const searchEngines = {
@@ -218,9 +319,6 @@ function populateSettingsForm() {
   document.getElementById('show-weather').checked = settings.showWeather;
   document.getElementById('show-todos').checked = settings.showTodos;
   document.getElementById('show-notes').checked = settings.showNotes;
-  document.getElementById('show-timer').checked = settings.showTimer;
-  document.getElementById('show-quicklinks').checked = settings.showQuicklinks;
-  document.getElementById('timer-duration').value = settings.timerDuration;
 }
 
 function applySettings() {
@@ -228,14 +326,10 @@ function applySettings() {
   const weatherWidget = document.getElementById('weather-widget');
   const todosWidget = document.getElementById('todos-widget');
   const notesWidget = document.getElementById('notes-widget');
-  const timerWidget = document.getElementById('timer-widget');
-  const quicklinksWidget = document.getElementById('quicklinks-widget');
 
   weatherWidget.style.display = settings.showWeather ? 'block' : 'none';
   todosWidget.style.display = settings.showTodos ? 'block' : 'none';
   notesWidget.style.display = settings.showNotes ? 'block' : 'none';
-  timerWidget.style.display = settings.showTimer ? 'block' : 'none';
-  quicklinksWidget.style.display = settings.showQuicklinks ? 'block' : 'none';
 
   // Update search placeholder
   const searchEngineNames = {
@@ -269,19 +363,24 @@ saveSettingsBtn.addEventListener('click', () => {
   settings.showWeather = document.getElementById('show-weather').checked;
   settings.showTodos = document.getElementById('show-todos').checked;
   settings.showNotes = document.getElementById('show-notes').checked;
-  settings.showTimer = document.getElementById('show-timer').checked;
-  settings.showQuicklinks = document.getElementById('show-quicklinks').checked;
-  settings.timerDuration = parseInt(document.getElementById('timer-duration').value, 10);
+
+  // Update TabBro settings
+  tabBroSettings.suspendEnabled = document.getElementById('tab-suspend-enabled').checked;
+  tabBroSettings.suspendAfterMinutes = parseInt(document.getElementById('suspend-after-minutes').value, 10);
+  tabBroSettings.deduplicateEnabled = document.getElementById('deduplicate-enabled').checked;
+  tabBroSettings.tabLimitEnabled = document.getElementById('tab-limit-enabled').checked;
+  tabBroSettings.maxTabs = parseInt(document.getElementById('max-tabs').value, 10);
+  tabBroSettings.autoCloseEnabled = document.getElementById('auto-close-enabled').checked;
+  tabBroSettings.autoCloseMainTabMinutes = parseInt(document.getElementById('auto-close-main').value, 10);
+  tabBroSettings.autoCloseSecondaryTabMinutes = parseInt(document.getElementById('auto-close-secondary').value, 10);
 
   saveSettings();
+  saveTabBroSettings();
   applySettings();
   settingsModal.classList.remove('active');
 
   // Reload weather if location changed
   loadWeather();
-
-  // Reset timer if duration changed
-  resetTimer();
 });
 
 // Wallpaper upload
@@ -305,6 +404,17 @@ resetWallpaperBtn.addEventListener('click', () => {
     document.getElementById('wallpaper').style.backgroundImage = '';
     wallpaperInput.value = '';
   });
+});
+
+// Clear weather cache
+const clearWeatherCacheBtn = document.getElementById('clear-weather-cache-btn');
+clearWeatherCacheBtn.addEventListener('click', async () => {
+  await chrome.storage.local.remove(['weatherCache']);
+  clearWeatherCacheBtn.textContent = 'Cache cleared!';
+  await loadWeather();
+  setTimeout(() => {
+    clearWeatherCacheBtn.textContent = 'Clear Weather Cache';
+  }, 2000);
 });
 
 // ============================================================================
@@ -490,8 +600,9 @@ notesTextarea.addEventListener('input', () => {
 // ============================================================================
 // Note: Get your own API key from https://openweathermap.org/api
 // This demo key has limited requests - replace with your own for production use
-const WEATHER_API_KEY = 'bd5e378503939ddaee76f12ad7a97608';
-const WEATHER_CACHE_DURATION = 30 * 60 * 1000; // 30 minutes
+const WEATHER_API_KEY = '81b54fc10e8ae40742849b6c44a8e4fc';
+const WEATHER_CACHE_DURATION = 60 * 60 * 1000; // 60 minutes (increased from 30)
+const WEATHER_ERROR_CACHE_DURATION = 2 * 60 * 60 * 1000; // 2 hours for errors
 
 async function loadWeather() {
   const weatherInfo = document.getElementById('weather-info');
@@ -500,6 +611,11 @@ async function loadWeather() {
     // Check cache first
     const cached = await getCachedWeather();
     if (cached) {
+      if (cached.error) {
+        // Cached error state
+        weatherInfo.innerHTML = `<div style="font-size: 14px; opacity: 0.8;">${cached.error}</div>`;
+        return;
+      }
       displayWeather(cached);
       return;
     }
@@ -507,20 +623,34 @@ async function loadWeather() {
     // Get location from settings or use default
     const location = settings.weatherLocation || 'London';
 
+    weatherInfo.textContent = 'Loading weather...';
+
     // Fetch weather data
     const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(
       location
     )}&units=metric&appid=${WEATHER_API_KEY}`;
 
     const response = await fetch(url);
+
     if (!response.ok) {
+      if (response.status === 429) {
+        // Rate limit exceeded - cache this error for 2 hours
+        const errorMessage = 'Weather API rate limit exceeded. Please use your own API key.';
+        await chrome.storage.local.set({
+          weatherCache: {
+            error: errorMessage,
+            timestamp: Date.now(),
+          },
+        });
+        throw new Error(errorMessage);
+      }
       throw new Error('Weather data unavailable');
     }
 
     const data = await response.json();
 
-    // Cache the weather data
-    chrome.storage.local.set({
+    // Cache the successful weather data
+    await chrome.storage.local.set({
       weatherCache: {
         data,
         timestamp: Date.now(),
@@ -529,7 +659,17 @@ async function loadWeather() {
 
     displayWeather(data);
   } catch (error) {
-    weatherInfo.textContent = 'Weather unavailable';
+    weatherInfo.innerHTML = `
+      <div style="font-size: 13px; opacity: 0.9; line-height: 1.6;">
+        ${error.message || 'Weather unavailable'}
+        <div style="font-size: 11px; margin-top: 8px; opacity: 0.7;">
+          Get your free API key at
+          <a href="https://openweathermap.org/api" target="_blank" style="color: white; text-decoration: underline;">
+            openweathermap.org
+          </a>
+        </div>
+      </div>
+    `;
     console.error('Weather error:', error);
   }
 }
@@ -542,12 +682,17 @@ function getCachedWeather() {
         return;
       }
 
-      const { data, timestamp } = result.weatherCache;
+      const { data, error, timestamp } = result.weatherCache;
       const age = Date.now() - timestamp;
 
-      if (age < WEATHER_CACHE_DURATION) {
-        resolve(data);
+      // Use different cache durations for success vs error
+      const cacheDuration = error ? WEATHER_ERROR_CACHE_DURATION : WEATHER_CACHE_DURATION;
+
+      if (age < cacheDuration) {
+        resolve(error ? { error } : data);
       } else {
+        // Cache expired, clear it
+        chrome.storage.local.remove(['weatherCache']);
         resolve(null);
       }
     });
@@ -578,180 +723,6 @@ function displayWeather(data) {
 }
 
 // ============================================================================
-// TIMER (POMODORO)
-// ============================================================================
-let timerState = {
-  remaining: 25 * 60, // seconds
-  state: 'idle', // 'idle' | 'running' | 'paused' | 'done'
-  interval: null,
-};
-
-const timerDisplay = document.getElementById('timer-display');
-const timerWidget = document.getElementById('timer-widget');
-const timerStartBtn = document.getElementById('timer-start-btn');
-const timerPauseBtn = document.getElementById('timer-pause-btn');
-const timerResetBtn = document.getElementById('timer-reset-btn');
-
-function formatTime(seconds) {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-}
-
-function updateTimerDisplay() {
-  timerDisplay.textContent = formatTime(timerState.remaining);
-}
-
-function startTimer() {
-  if (timerState.state === 'running') return;
-
-  timerState.state = 'running';
-  timerWidget.classList.remove('paused', 'done');
-  timerWidget.classList.add('running');
-  timerStartBtn.style.display = 'none';
-  timerPauseBtn.style.display = 'inline-block';
-
-  timerState.interval = setInterval(() => {
-    timerState.remaining--;
-    updateTimerDisplay();
-
-    if (timerState.remaining <= 0) {
-      timerState.state = 'done';
-      timerWidget.classList.remove('running', 'paused');
-      timerWidget.classList.add('done');
-      clearInterval(timerState.interval);
-      timerStartBtn.style.display = 'inline-block';
-      timerPauseBtn.style.display = 'none';
-
-      // Optional: Play notification sound or show notification
-      if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification('Timer Complete!', {
-          body: 'Your Pomodoro timer has finished.',
-        });
-      }
-    }
-  }, 1000);
-}
-
-function pauseTimer() {
-  if (timerState.state !== 'running') return;
-
-  timerState.state = 'paused';
-  timerWidget.classList.remove('running', 'done');
-  timerWidget.classList.add('paused');
-  clearInterval(timerState.interval);
-  timerStartBtn.style.display = 'inline-block';
-  timerPauseBtn.style.display = 'none';
-}
-
-function resetTimer() {
-  timerState.state = 'idle';
-  timerState.remaining = settings.timerDuration * 60;
-  timerWidget.classList.remove('running', 'paused', 'done');
-  clearInterval(timerState.interval);
-  updateTimerDisplay();
-  timerStartBtn.style.display = 'inline-block';
-  timerPauseBtn.style.display = 'none';
-}
-
-timerStartBtn.addEventListener('click', startTimer);
-timerPauseBtn.addEventListener('click', pauseTimer);
-timerResetBtn.addEventListener('click', resetTimer);
-
-// Initialize timer display
-resetTimer();
-
-// ============================================================================
-// QUICK LINKS
-// ============================================================================
-let quicklinks = [];
-
-function loadQuicklinks() {
-  chrome.storage.sync.get(['quicklinks'], (result) => {
-    quicklinks = result.quicklinks || [];
-    renderQuicklinks();
-  });
-}
-
-function saveQuicklinks() {
-  chrome.storage.sync.set({ quicklinks });
-}
-
-function renderQuicklinks() {
-  const list = document.getElementById('quicklinks-list');
-  list.innerHTML = '';
-
-  quicklinks.forEach((link) => {
-    const li = document.createElement('li');
-
-    const anchor = document.createElement('a');
-    anchor.href = link.url;
-    anchor.textContent = link.name;
-    anchor.target = '_blank';
-
-    const deleteBtn = document.createElement('button');
-    deleteBtn.textContent = '×';
-    deleteBtn.addEventListener('click', () => {
-      deleteQuicklink(link.id);
-    });
-
-    li.appendChild(anchor);
-    li.appendChild(deleteBtn);
-    list.appendChild(li);
-  });
-}
-
-function addQuicklink(name, url) {
-  const link = {
-    id: generateId(),
-    name,
-    url: url.startsWith('http') ? url : `https://${url}`,
-  };
-
-  quicklinks.push(link);
-  saveQuicklinks();
-  renderQuicklinks();
-}
-
-function deleteQuicklink(id) {
-  quicklinks = quicklinks.filter(l => l.id !== id);
-  saveQuicklinks();
-  renderQuicklinks();
-}
-
-document.getElementById('quicklink-input').addEventListener('keypress', (e) => {
-  if (e.key === 'Enter') {
-    const input = e.target;
-    const text = input.value.trim();
-
-    if (text) {
-      // Parse input: "Name | URL" or just "URL"
-      const parts = text.split('|').map(p => p.trim());
-      let name, url;
-
-      if (parts.length === 2) {
-        name = parts[0];
-        url = parts[1];
-      } else {
-        url = parts[0];
-        // Extract name from URL
-        try {
-          const urlObj = new URL(url.startsWith('http') ? url : `https://${url}`);
-          name = urlObj.hostname.replace('www.', '');
-        } catch {
-          name = url;
-        }
-      }
-
-      if (url) {
-        addQuicklink(name, url);
-        input.value = '';
-      }
-    }
-  }
-});
-
-// ============================================================================
 // WALLPAPER
 // ============================================================================
 function loadWallpaper() {
@@ -766,9 +737,10 @@ function loadWallpaper() {
 // INITIALIZATION
 // ============================================================================
 loadSettings();
+loadTabBroSettings();
 loadBookmarks();
 loadTodos();
 loadNotes();
-loadQuicklinks();
 loadWeather();
 loadWallpaper();
+updateTabStats();

@@ -42,6 +42,25 @@
 
     <!-- Widgets section -->
     <div class="widgets">
+      <div class="widget tab-management-widget" id="tab-management-widget">
+        <h3>Tab Management</h3>
+        <div class="tab-stats">
+          <div class="stat-item">
+            <span class="stat-value" id="total-tabs">0</span>
+            <span class="stat-label">Total Tabs</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value" id="suspended-tabs">0</span>
+            <span class="stat-label">Suspended</span>
+          </div>
+        </div>
+        <div class="tab-actions">
+          <button id="find-duplicates-btn" class="tab-action-btn">Find Duplicates</button>
+          <button id="suspend-heavy-btn" class="tab-action-btn">Suspend Heavy</button>
+          <button id="reopen-closed-btn" class="tab-action-btn">Reopen Last</button>
+        </div>
+      </div>
+
       <div class="widget todos-widget" id="todos-widget">
         <h3>Todos</h3>
         <ul id="todos-list"></ul>
@@ -58,21 +77,6 @@
         <textarea id="notes-textarea" placeholder="Quick notes..."></textarea>
       </div>
 
-      <div class="widget timer-widget" id="timer-widget">
-        <h3>Timer</h3>
-        <div class="timer-display" id="timer-display">25:00</div>
-        <div class="timer-controls">
-          <button id="timer-start-btn">Start</button>
-          <button id="timer-pause-btn" style="display: none;">Pause</button>
-          <button id="timer-reset-btn">Reset</button>
-        </div>
-      </div>
-
-      <div class="widget quicklinks-widget" id="quicklinks-widget">
-        <h3>Quick Links</h3>
-        <ul id="quicklinks-list"></ul>
-        <input type="text" id="quicklink-input" placeholder="Add link (Name | URL)...">
-      </div>
     </div>
   </div>
 
@@ -120,6 +124,8 @@
         <h3>Weather</h3>
         <input type="text" id="weather-location" placeholder="City name (e.g., London)">
         <small>Leave empty to use default</small>
+        <button id="clear-weather-cache-btn" style="margin-top: 10px;">Clear Weather Cache</button>
+        <small>Use this to force refresh weather data</small>
       </div>
 
       <div class="settings-section">
@@ -136,23 +142,51 @@
           <input type="checkbox" id="show-notes" checked>
           Show Notes
         </label>
-        <label>
-          <input type="checkbox" id="show-timer" checked>
-          Show Timer
-        </label>
-        <label>
-          <input type="checkbox" id="show-quicklinks" checked>
-          Show Quick Links
-        </label>
       </div>
 
       <div class="settings-section">
-        <h3>Timer Settings</h3>
+        <h3>Tab Management</h3>
+
         <label>
-          Duration (minutes):
-          <input type="number" id="timer-duration" min="1" max="60" value="25">
+          <input type="checkbox" id="tab-suspend-enabled" checked>
+          Enable Tab Suspender
         </label>
-        <small>Default Pomodoro duration</small>
+        <label style="margin-left: 24px;">
+          Suspend after
+          <input type="number" id="suspend-after-minutes" min="1" max="120" value="30" style="width: 60px;">
+          minutes
+        </label>
+
+        <label>
+          <input type="checkbox" id="deduplicate-enabled" checked>
+          Enable Duplicate Tab Detection
+        </label>
+
+        <label>
+          <input type="checkbox" id="tab-limit-enabled">
+          Enable Tab Limit
+        </label>
+        <label style="margin-left: 24px;">
+          Max tabs:
+          <input type="number" id="max-tabs" min="5" max="100" value="20" style="width: 60px;">
+        </label>
+
+        <label>
+          <input type="checkbox" id="auto-close-enabled">
+          Enable Auto-Close Idle Tabs
+        </label>
+        <label style="margin-left: 24px;">
+          Main tabs:
+          <input type="number" id="auto-close-main" min="1" max="60" value="10" style="width: 50px;">
+          min
+        </label>
+        <label style="margin-left: 12px;">
+          Secondary:
+          <input type="number" id="auto-close-secondary" min="1" max="60" value="1" style="width: 50px;">
+          min
+        </label>
+
+        <small>Tab management features help reduce memory usage and organize your browsing</small>
       </div>
 
       <button id="save-settings-btn">Save Settings</button>

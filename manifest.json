@@ -1,16 +1,25 @@
 {
   "manifest_version": 3,
   "name": "Harp Tab",
-  "version": "2.0.0",
-  "description": "Custom new tab page with bookmarks, search, and widgets",
+  "version": "3.0.0",
+  "description": "Custom new tab page with bookmarks, search, widgets, and advanced tab management",
   "permissions": [
     "storage",
-    "bookmarks"
+    "bookmarks",
+    "tabs",
+    "history",
+    "alarms",
+    "sessions",
+    "notifications",
+    "contextMenus"
   ],
   "host_permissions": [
     "https://api.openweathermap.org/*",
     "https://www.google.com/*"
   ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   }
