@@ -24,6 +24,20 @@ setInterval(updateClock, 1000);
 // ============================================================================
 // SEARCH
 // ============================================================================
+// Settings will be loaded before search is used
+let settings = {
+  searchEngine: 'google',
+  weatherLocation: '',
+  showWeather: true,
+  showTodos: true,
+};
+
+const searchEngines = {
+  google: 'https://www.google.com/search?q=',
+  bing: 'https://www.bing.com/search?q=',
+  duckduckgo: 'https://duckduckgo.com/?q=',
+};
+
 document.getElementById('search-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const query = document.getElementById('search-input').value.trim();
@@ -35,8 +49,9 @@ document.getElementById('search-form').addEventListener('submit', (e) => {
     const url = query.startsWith('http') ? query : `https://${query}`;
     window.location.href = url;
   } else {
-    // Otherwise, search Google
-    window.location.href = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+    // Otherwise, search using selected search engine
+    const searchUrl = searchEngines[settings.searchEngine] || searchEngines.google;
+    window.location.href = `${searchUrl}${encodeURIComponent(query)}`;
   }
 });
 
@@ -170,6 +185,108 @@ bookmarkForm.addEventListener('submit', (e) => {
 });
 
 // ============================================================================
+// SETTINGS
+// ============================================================================
+const settingsModal = document.getElementById('settings-modal');
+const settingsBtn = document.getElementById('settings-btn');
+const settingsCloseBtn = document.getElementById('settings-close');
+const saveSettingsBtn = document.getElementById('save-settings-btn');
+const wallpaperInput = document.getElementById('wallpaper-input');
+const resetWallpaperBtn = document.getElementById('reset-wallpaper-btn');
+
+function loadSettings() {
+  chrome.storage.sync.get(['settings'], (result) => {
+    if (result.settings) {
+      settings = { ...settings, ...result.settings };
+    }
+    applySettings();
+    populateSettingsForm();
+  });
+}
+
+function saveSettings() {
+  chrome.storage.sync.set({ settings });
+}
+
+function populateSettingsForm() {
+  document.getElementById('search-engine-select').value = settings.searchEngine;
+  document.getElementById('weather-location').value = settings.weatherLocation;
+  document.getElementById('show-weather').checked = settings.showWeather;
+  document.getElementById('show-todos').checked = settings.showTodos;
+}
+
+function applySettings() {
+  // Toggle widget visibility
+  const weatherWidget = document.getElementById('weather-widget');
+  const todosWidget = document.getElementById('todos-widget');
+
+  weatherWidget.style.display = settings.showWeather ? 'block' : 'none';
+  todosWidget.style.display = settings.showTodos ? 'block' : 'none';
+
+  // Update search placeholder
+  const searchEngineNames = {
+    google: 'Google',
+    bing: 'Bing',
+    duckduckgo: 'DuckDuckGo',
+  };
+  document.getElementById('search-input').placeholder =
+    `Search ${searchEngineNames[settings.searchEngine]} or enter URL`;
+}
+
+// Settings modal controls
+settingsBtn.addEventListener('click', () => {
+  settingsModal.classList.add('active');
+  populateSettingsForm();
+});
+
+settingsCloseBtn.addEventListener('click', () => {
+  settingsModal.classList.remove('active');
+});
+
+window.addEventListener('click', (e) => {
+  if (e.target === settingsModal) {
+    settingsModal.classList.remove('active');
+  }
+});
+
+saveSettingsBtn.addEventListener('click', () => {
+  settings.searchEngine = document.getElementById('search-engine-select').value;
+  settings.weatherLocation = document.getElementById('weather-location').value.trim();
+  settings.showWeather = document.getElementById('show-weather').checked;
+  settings.showTodos = document.getElementById('show-todos').checked;
+
+  saveSettings();
+  applySettings();
+  settingsModal.classList.remove('active');
+
+  // Reload weather if location changed
+  loadWeather();
+});
+
+// Wallpaper upload
+wallpaperInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    const base64 = event.target.result;
+    chrome.storage.local.set({ wallpaper: base64 }, () => {
+      document.getElementById('wallpaper').style.backgroundImage = `url(${base64})`;
+    });
+  };
+  reader.readAsDataURL(file);
+});
+
+// Reset wallpaper
+resetWallpaperBtn.addEventListener('click', () => {
+  chrome.storage.local.remove('wallpaper', () => {
+    document.getElementById('wallpaper').style.backgroundImage = '';
+    wallpaperInput.value = '';
+  });
+});
+
+// ============================================================================
 // TODOS
 // ============================================================================
 let todos = [];
@@ -239,10 +356,93 @@ document.getElementById('todo-input').addEventListener('keypress', (e) => {
 // ============================================================================
 // WEATHER
 // ============================================================================
-function loadWeather() {
-  // For now, just show a placeholder
-  // We'll implement real weather API later
-  document.getElementById('weather-info').textContent = 'Weather widget coming soon!';
+// Note: Get your own API key from https://openweathermap.org/api
+// This demo key has limited requests - replace with your own for production use
+const WEATHER_API_KEY = 'bd5e378503939ddaee76f12ad7a97608';
+const WEATHER_CACHE_DURATION = 30 * 60 * 1000; // 30 minutes
+
+async function loadWeather() {
+  const weatherInfo = document.getElementById('weather-info');
+
+  try {
+    // Check cache first
+    const cached = await getCachedWeather();
+    if (cached) {
+      displayWeather(cached);
+      return;
+    }
+
+    // Get location from settings or use default
+    const location = settings.weatherLocation || 'London';
+
+    // Fetch weather data
+    const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(
+      location
+    )}&units=metric&appid=${WEATHER_API_KEY}`;
+
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error('Weather data unavailable');
+    }
+
+    const data = await response.json();
+
+    // Cache the weather data
+    chrome.storage.local.set({
+      weatherCache: {
+        data,
+        timestamp: Date.now(),
+      },
+    });
+
+    displayWeather(data);
+  } catch (error) {
+    weatherInfo.textContent = 'Weather unavailable';
+    console.error('Weather error:', error);
+  }
+}
+
+function getCachedWeather() {
+  return new Promise((resolve) => {
+    chrome.storage.local.get(['weatherCache'], (result) => {
+      if (!result.weatherCache) {
+        resolve(null);
+        return;
+      }
+
+      const { data, timestamp } = result.weatherCache;
+      const age = Date.now() - timestamp;
+
+      if (age < WEATHER_CACHE_DURATION) {
+        resolve(data);
+      } else {
+        resolve(null);
+      }
+    });
+  });
+}
+
+function displayWeather(data) {
+  const weatherInfo = document.getElementById('weather-info');
+  const temp = Math.round(data.main.temp);
+  const description = data.weather[0].description;
+  const location = data.name;
+  const icon = data.weather[0].icon;
+
+  weatherInfo.innerHTML = `
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <img
+        src="https://openweathermap.org/img/wn/${icon}@2x.png"
+        alt="${description}"
+        style="width: 64px; height: 64px; margin: -12px;"
+      />
+      <div>
+        <div style="font-size: 32px; font-weight: 300;">${temp}°C</div>
+        <div style="font-size: 14px; opacity: 0.9; text-transform: capitalize;">${description}</div>
+        <div style="font-size: 12px; opacity: 0.7;">${location}</div>
+      </div>
+    </div>
+  `;
 }
 
 // ============================================================================
@@ -259,6 +459,7 @@ function loadWallpaper() {
 // ============================================================================
 // INITIALIZATION
 // ============================================================================
+loadSettings();
 loadBookmarks();
 loadTodos();
 loadWeather();

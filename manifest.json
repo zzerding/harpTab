@@ -6,6 +6,10 @@
   "permissions": [
     "storage"
   ],
+  "host_permissions": [
+    "https://api.openweathermap.org/*",
+    "https://www.google.com/*"
+  ],
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   }

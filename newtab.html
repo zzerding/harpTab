@@ -12,6 +12,9 @@
   <!-- Wallpaper container -->
   <div id="wallpaper"></div>
 
+  <!-- Settings button -->
+  <button class="settings-btn" id="settings-btn" title="Settings">⚙️</button>
+
   <!-- Main container -->
   <div class="container">
     <!-- Clock widget -->
@@ -62,6 +65,49 @@
         <input type="url" id="bookmark-url" placeholder="URL" required>
         <button type="submit">Save</button>
       </form>
+    </div>
+  </div>
+
+  <!-- Settings modal -->
+  <div class="modal" id="settings-modal">
+    <div class="modal-content">
+      <span class="close" id="settings-close">&times;</span>
+      <h2>Settings</h2>
+
+      <div class="settings-section">
+        <h3>Wallpaper</h3>
+        <input type="file" id="wallpaper-input" accept="image/*">
+        <button id="reset-wallpaper-btn">Reset to Default</button>
+      </div>
+
+      <div class="settings-section">
+        <h3>Search Engine</h3>
+        <select id="search-engine-select">
+          <option value="google">Google</option>
+          <option value="bing">Bing</option>
+          <option value="duckduckgo">DuckDuckGo</option>
+        </select>
+      </div>
+
+      <div class="settings-section">
+        <h3>Weather</h3>
+        <input type="text" id="weather-location" placeholder="City name (e.g., London)">
+        <small>Leave empty to use default</small>
+      </div>
+
+      <div class="settings-section">
+        <h3>Widgets</h3>
+        <label>
+          <input type="checkbox" id="show-weather" checked>
+          Show Weather
+        </label>
+        <label>
+          <input type="checkbox" id="show-todos" checked>
+          Show Todos
+        </label>
+      </div>
+
+      <button id="save-settings-btn">Save Settings</button>
     </div>
   </div>
 

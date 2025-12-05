@@ -5,33 +5,35 @@ A clean, customizable new tab page replacement for Chrome with bookmarks, search
 ## Features
 
 - **Custom Bookmarks Grid**: Visual grid of your favorite websites with favicons
-- **Search Bar**: Quick search Google or navigate directly to URLs
+- **Multiple Search Engines**: Choose between Google, Bing, or DuckDuckGo
 - **Live Clock**: Always-on time display
-- **Todos Widget**: Simple task management
-- **Weather Widget**: (Coming soon)
-- **Custom Wallpapers**: Set your own background images
+- **Todos Widget**: Simple task management with completion tracking
+- **Weather Widget**: Real-time weather with OpenWeatherMap API
+- **Custom Wallpapers**: Upload your own background images
+- **Settings Panel**: Configure search engine, location, and widget visibility
+- **Sync Support**: All settings and data sync across devices
 
 ## Installation
 
-1. **Create placeholder icons** (temporary - you can replace with real icons later):
-   - Open any image editor or use an online tool
-   - Create 3 square PNG images: 16x16px, 48x48px, and 128x128px
-   - Name them `icon16.png`, `icon48.png`, and `icon128.png`
-   - Save them in this directory
-
-   OR remove the `icons` section from `manifest.json` (lines 10-14)
-
-2. **Load the extension**:
+1. **Load the extension**:
    - Open Chrome and navigate to `chrome://extensions/`
    - Enable "Developer mode" (toggle in top-right)
    - Click "Load unpacked"
    - Select this directory (`chrome-newtab`)
 
-3. **Test it**:
+2. **Test it**:
    - Open a new tab (Cmd+T on Mac, Ctrl+T on Windows)
    - You should see the new custom tab page
 
 ## Usage
+
+### Settings
+- Click the ⚙️ button (top-right) to open settings
+- **Wallpaper**: Upload a custom background image or reset to default gradient
+- **Search Engine**: Choose between Google, Bing, or DuckDuckGo
+- **Weather Location**: Enter your city name (e.g., "New York", "Tokyo")
+- **Widgets**: Toggle weather and todos widgets on/off
+- Click "Save Settings" to apply changes
 
 ### Bookmarks
 - Click "+ Add Bookmark" to add a new bookmark
@@ -42,21 +44,38 @@ A clean, customizable new tab page replacement for Chrome with bookmarks, search
 ### Search
 - Type in the search bar and press Enter
 - URLs (containing `.`) navigate directly
-- Everything else searches Google
+- Everything else searches using your selected search engine
 
 ### Todos
 - Type in the todos input and press Enter to add
 - Click on a todo to mark it complete/incomplete
 
-### Wallpaper
-- Custom wallpaper support via chrome.storage (UI coming soon)
-- For now, edit the gradient in `styles.css` line 23
+### Weather
+- Shows current temperature, conditions, and weather icon
+- Updates automatically every 30 minutes
+- Change location in settings (⚙️ icon)
+- Default location: London
 
 ## Data Storage
 
-- Bookmarks and todos sync across devices via `chrome.storage.sync`
-- Wallpapers stored locally via `chrome.storage.local` (too large for sync)
-- Maximum 100KB for synced data
+- **Synced data** (via `chrome.storage.sync`):
+  - Bookmarks
+  - Todos
+  - Settings (search engine, weather location, widget visibility)
+  - Maximum 100KB total
+- **Local data** (via `chrome.storage.local`):
+  - Wallpaper images (too large for sync)
+  - Weather cache (refreshes every 30 minutes)
+
+## Weather API
+
+This extension uses the OpenWeatherMap API for weather data:
+- Free tier: 60 calls/minute, 1,000,000 calls/month
+- Weather data cached for 30 minutes to minimize API calls
+- **Get your own API key**:
+  1. Sign up at https://openweathermap.org/api
+  2. Replace `WEATHER_API_KEY` in `newtab.js` line 361
+  3. The included demo key has limited requests
 
 ## Development
 
@@ -79,11 +98,12 @@ To make changes:
 3. Click the refresh icon on the extension card
 4. Open a new tab to see changes
 
-## Coming Soon
+## Future Enhancements
 
-- Weather widget with real API integration
-- Wallpaper picker UI
-- Settings panel
-- Multiple search engine options
-- Keyboard shortcuts
-- Import bookmarks from Chrome
+Potential features for future versions:
+- Keyboard shortcuts for common actions
+- Import existing Chrome bookmarks
+- Custom search engine URLs
+- More widget types (notes, calendar, RSS feeds)
+- Themes and color customization
+- Export/import settings and bookmarks
