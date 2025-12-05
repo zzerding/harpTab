@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<!-- ABOUTME: Main new tab page that replaces Chrome's default new tab -->
+<!-- ABOUTME: Contains search bar, bookmark grid, and widgets for clock/weather/todos -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Tab</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Wallpaper container -->
+  <div id="wallpaper"></div>
+
+  <!-- Main container -->
+  <div class="container">
+    <!-- Clock widget -->
+    <div class="clock" id="clock">00:00</div>
+
+    <!-- Search bar -->
+    <div class="search-container">
+      <form id="search-form">
+        <input
+          type="text"
+          id="search-input"
+          placeholder="Search Google or enter URL"
+          autocomplete="off"
+        >
+      </form>
+    </div>
+
+    <!-- Bookmarks grid -->
+    <div class="bookmarks-grid" id="bookmarks-grid">
+      <!-- Bookmarks will be rendered here -->
+    </div>
+
+    <!-- Add bookmark button -->
+    <button class="add-bookmark-btn" id="add-bookmark-btn">+ Add Bookmark</button>
+
+    <!-- Widgets section -->
+    <div class="widgets">
+      <div class="widget todos-widget" id="todos-widget">
+        <h3>Todos</h3>
+        <ul id="todos-list"></ul>
+        <input type="text" id="todo-input" placeholder="Add a todo...">
+      </div>
+
+      <div class="widget weather-widget" id="weather-widget">
+        <h3>Weather</h3>
+        <div id="weather-info">Loading...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for adding/editing bookmarks -->
+  <div class="modal" id="bookmark-modal">
+    <div class="modal-content">
+      <span class="close">&times;</span>
+      <h2>Add Bookmark</h2>
+      <form id="bookmark-form">
+        <input type="text" id="bookmark-name" placeholder="Name" required>
+        <input type="url" id="bookmark-url" placeholder="URL" required>
+        <button type="submit">Save</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="newtab.js"></script>
+</body>
+</html>
