@@ -52,6 +52,27 @@
         <h3>Weather</h3>
         <div id="weather-info">Loading...</div>
       </div>
+
+      <div class="widget notes-widget" id="notes-widget">
+        <h3>Notes</h3>
+        <textarea id="notes-textarea" placeholder="Quick notes..."></textarea>
+      </div>
+
+      <div class="widget timer-widget" id="timer-widget">
+        <h3>Timer</h3>
+        <div class="timer-display" id="timer-display">25:00</div>
+        <div class="timer-controls">
+          <button id="timer-start-btn">Start</button>
+          <button id="timer-pause-btn" style="display: none;">Pause</button>
+          <button id="timer-reset-btn">Reset</button>
+        </div>
+      </div>
+
+      <div class="widget quicklinks-widget" id="quicklinks-widget">
+        <h3>Quick Links</h3>
+        <ul id="quicklinks-list"></ul>
+        <input type="text" id="quicklink-input" placeholder="Add link (Name | URL)...">
+      </div>
     </div>
   </div>
 
@@ -81,6 +102,12 @@
       </div>
 
       <div class="settings-section">
+        <h3>Bookmarks</h3>
+        <button id="import-bookmarks-btn">Import from Chrome</button>
+        <small>Import bookmarks from your Chrome bookmark bar</small>
+      </div>
+
+      <div class="settings-section">
         <h3>Search Engine</h3>
         <select id="search-engine-select">
           <option value="google">Google</option>
@@ -105,6 +132,27 @@
           <input type="checkbox" id="show-todos" checked>
           Show Todos
         </label>
+        <label>
+          <input type="checkbox" id="show-notes" checked>
+          Show Notes
+        </label>
+        <label>
+          <input type="checkbox" id="show-timer" checked>
+          Show Timer
+        </label>
+        <label>
+          <input type="checkbox" id="show-quicklinks" checked>
+          Show Quick Links
+        </label>
+      </div>
+
+      <div class="settings-section">
+        <h3>Timer Settings</h3>
+        <label>
+          Duration (minutes):
+          <input type="number" id="timer-duration" min="1" max="60" value="25">
+        </label>
+        <small>Default Pomodoro duration</small>
       </div>
 
       <button id="save-settings-btn">Save Settings</button>

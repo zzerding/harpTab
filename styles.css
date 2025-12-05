@@ -259,6 +259,123 @@ body {
   line-height: 1.6;
 }
 
+/* Notes widget */
+#notes-textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  resize: vertical;
+}
+
+#notes-textarea::placeholder {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* Timer widget */
+.timer-display {
+  font-size: 48px;
+  font-weight: 300;
+  text-align: center;
+  margin-bottom: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-controls {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.timer-controls button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.timer-controls button:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.timer-widget.running .timer-display {
+  color: #4ade80;
+}
+
+.timer-widget.paused .timer-display {
+  color: #fbbf24;
+}
+
+.timer-widget.done .timer-display {
+  color: #f87171;
+}
+
+/* Quick links widget */
+#quicklinks-list {
+  list-style: none;
+  margin-bottom: 12px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+#quicklinks-list li {
+  padding: 6px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+#quicklinks-list li a {
+  color: white;
+  text-decoration: none;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+#quicklinks-list li a:hover {
+  text-decoration: underline;
+}
+
+#quicklinks-list li button {
+  background: rgba(255, 0, 0, 0.7);
+  border: none;
+  border-radius: 4px;
+  color: white;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 2px 6px;
+}
+
+#quicklink-input {
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  outline: none;
+  font-size: 14px;
+}
+
+#quicklink-input::placeholder {
+  color: rgba(255, 255, 255, 0.7);
+}
+
 /* Modal */
 .modal {
   display: none;
@@ -400,13 +517,27 @@ body {
   cursor: pointer;
 }
 
+.settings-section input[type="number"] {
+  width: 80px;
+  margin-left: 8px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  font-size: 14px;
+  outline: none;
+}
+
 .settings-section input[type="file"] {
   margin-bottom: 12px;
 }
 
-#reset-wallpaper-btn {
+#reset-wallpaper-btn,
+#import-bookmarks-btn {
   padding: 8px 16px;
   font-size: 14px;
+  margin-bottom: 8px;
 }
 
 #save-settings-btn {

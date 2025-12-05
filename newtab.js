@@ -30,6 +30,10 @@ let settings = {
   weatherLocation: '',
   showWeather: true,
   showTodos: true,
+  showNotes: true,
+  showTimer: true,
+  showQuicklinks: true,
+  timerDuration: 25,
 };
 
 const searchEngines = {
@@ -213,15 +217,25 @@ function populateSettingsForm() {
   document.getElementById('weather-location').value = settings.weatherLocation;
   document.getElementById('show-weather').checked = settings.showWeather;
   document.getElementById('show-todos').checked = settings.showTodos;
+  document.getElementById('show-notes').checked = settings.showNotes;
+  document.getElementById('show-timer').checked = settings.showTimer;
+  document.getElementById('show-quicklinks').checked = settings.showQuicklinks;
+  document.getElementById('timer-duration').value = settings.timerDuration;
 }
 
 function applySettings() {
   // Toggle widget visibility
   const weatherWidget = document.getElementById('weather-widget');
   const todosWidget = document.getElementById('todos-widget');
+  const notesWidget = document.getElementById('notes-widget');
+  const timerWidget = document.getElementById('timer-widget');
+  const quicklinksWidget = document.getElementById('quicklinks-widget');
 
   weatherWidget.style.display = settings.showWeather ? 'block' : 'none';
   todosWidget.style.display = settings.showTodos ? 'block' : 'none';
+  notesWidget.style.display = settings.showNotes ? 'block' : 'none';
+  timerWidget.style.display = settings.showTimer ? 'block' : 'none';
+  quicklinksWidget.style.display = settings.showQuicklinks ? 'block' : 'none';
 
   // Update search placeholder
   const searchEngineNames = {
@@ -254,6 +268,10 @@ saveSettingsBtn.addEventListener('click', () => {
   settings.weatherLocation = document.getElementById('weather-location').value.trim();
   settings.showWeather = document.getElementById('show-weather').checked;
   settings.showTodos = document.getElementById('show-todos').checked;
+  settings.showNotes = document.getElementById('show-notes').checked;
+  settings.showTimer = document.getElementById('show-timer').checked;
+  settings.showQuicklinks = document.getElementById('show-quicklinks').checked;
+  settings.timerDuration = parseInt(document.getElementById('timer-duration').value, 10);
 
   saveSettings();
   applySettings();
@@ -261,6 +279,9 @@ saveSettingsBtn.addEventListener('click', () => {
 
   // Reload weather if location changed
   loadWeather();
+
+  // Reset timer if duration changed
+  resetTimer();
 });
 
 // Wallpaper upload
@@ -284,6 +305,71 @@ resetWallpaperBtn.addEventListener('click', () => {
     document.getElementById('wallpaper').style.backgroundImage = '';
     wallpaperInput.value = '';
   });
+});
+
+// ============================================================================
+// IMPORT CHROME BOOKMARKS
+// ============================================================================
+const importBookmarksBtn = document.getElementById('import-bookmarks-btn');
+
+importBookmarksBtn.addEventListener('click', async () => {
+  try {
+    importBookmarksBtn.textContent = 'Importing...';
+    importBookmarksBtn.disabled = true;
+
+    const tree = await chrome.bookmarks.getTree();
+    const importedBookmarks = [];
+
+    // Recursively find bookmarks in bookmark bar
+    function findBookmarks(nodes) {
+      for (const node of nodes) {
+        // Bookmark bar is usually id '1'
+        if (node.title === 'Bookmarks Bar' || node.title === 'Bookmarks bar') {
+          extractBookmarks(node.children || []);
+        }
+        if (node.children) {
+          findBookmarks(node.children);
+        }
+      }
+    }
+
+    function extractBookmarks(nodes) {
+      for (const node of nodes) {
+        if (node.url) {
+          // It's a bookmark, not a folder
+          importedBookmarks.push({
+            id: generateId(),
+            name: node.title || 'Untitled',
+            url: node.url,
+          });
+        }
+        // Don't recurse into subfolders - only top level bookmarks
+      }
+    }
+
+    findBookmarks(tree);
+
+    // Deduplicate by URL
+    const existingUrls = new Set(bookmarks.map(b => b.url));
+    const newBookmarks = importedBookmarks.filter(b => !existingUrls.has(b.url));
+
+    bookmarks.push(...newBookmarks);
+    saveBookmarks();
+    renderBookmarks();
+
+    importBookmarksBtn.textContent = `Imported ${newBookmarks.length} bookmarks`;
+    setTimeout(() => {
+      importBookmarksBtn.textContent = 'Import from Chrome';
+      importBookmarksBtn.disabled = false;
+    }, 2000);
+  } catch (error) {
+    console.error('Import error:', error);
+    importBookmarksBtn.textContent = 'Import failed';
+    setTimeout(() => {
+      importBookmarksBtn.textContent = 'Import from Chrome';
+      importBookmarksBtn.disabled = false;
+    }, 2000);
+  }
 });
 
 // ============================================================================
@@ -351,6 +437,40 @@ document.getElementById('todo-input').addEventListener('keypress', (e) => {
       input.value = '';
     }
   }
+});
+
+// ============================================================================
+// NOTES
+// ============================================================================
+let notes = '';
+
+function loadNotes() {
+  chrome.storage.sync.get(['notes'], (result) => {
+    notes = result.notes || '';
+    document.getElementById('notes-textarea').value = notes;
+  });
+}
+
+function saveNotes() {
+  chrome.storage.sync.set({ notes });
+}
+
+const notesTextarea = document.getElementById('notes-textarea');
+
+// Auto-save on blur (when user clicks away)
+notesTextarea.addEventListener('blur', () => {
+  notes = notesTextarea.value;
+  saveNotes();
+});
+
+// Also auto-save every 2 seconds while typing
+let notesSaveTimeout;
+notesTextarea.addEventListener('input', () => {
+  clearTimeout(notesSaveTimeout);
+  notesSaveTimeout = setTimeout(() => {
+    notes = notesTextarea.value;
+    saveNotes();
+  }, 2000);
 });
 
 // ============================================================================
@@ -446,6 +566,180 @@ function displayWeather(data) {
 }
 
 // ============================================================================
+// TIMER (POMODORO)
+// ============================================================================
+let timerState = {
+  remaining: 25 * 60, // seconds
+  state: 'idle', // 'idle' | 'running' | 'paused' | 'done'
+  interval: null,
+};
+
+const timerDisplay = document.getElementById('timer-display');
+const timerWidget = document.getElementById('timer-widget');
+const timerStartBtn = document.getElementById('timer-start-btn');
+const timerPauseBtn = document.getElementById('timer-pause-btn');
+const timerResetBtn = document.getElementById('timer-reset-btn');
+
+function formatTime(seconds) {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function updateTimerDisplay() {
+  timerDisplay.textContent = formatTime(timerState.remaining);
+}
+
+function startTimer() {
+  if (timerState.state === 'running') return;
+
+  timerState.state = 'running';
+  timerWidget.classList.remove('paused', 'done');
+  timerWidget.classList.add('running');
+  timerStartBtn.style.display = 'none';
+  timerPauseBtn.style.display = 'inline-block';
+
+  timerState.interval = setInterval(() => {
+    timerState.remaining--;
+    updateTimerDisplay();
+
+    if (timerState.remaining <= 0) {
+      timerState.state = 'done';
+      timerWidget.classList.remove('running', 'paused');
+      timerWidget.classList.add('done');
+      clearInterval(timerState.interval);
+      timerStartBtn.style.display = 'inline-block';
+      timerPauseBtn.style.display = 'none';
+
+      // Optional: Play notification sound or show notification
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('Timer Complete!', {
+          body: 'Your Pomodoro timer has finished.',
+        });
+      }
+    }
+  }, 1000);
+}
+
+function pauseTimer() {
+  if (timerState.state !== 'running') return;
+
+  timerState.state = 'paused';
+  timerWidget.classList.remove('running', 'done');
+  timerWidget.classList.add('paused');
+  clearInterval(timerState.interval);
+  timerStartBtn.style.display = 'inline-block';
+  timerPauseBtn.style.display = 'none';
+}
+
+function resetTimer() {
+  timerState.state = 'idle';
+  timerState.remaining = settings.timerDuration * 60;
+  timerWidget.classList.remove('running', 'paused', 'done');
+  clearInterval(timerState.interval);
+  updateTimerDisplay();
+  timerStartBtn.style.display = 'inline-block';
+  timerPauseBtn.style.display = 'none';
+}
+
+timerStartBtn.addEventListener('click', startTimer);
+timerPauseBtn.addEventListener('click', pauseTimer);
+timerResetBtn.addEventListener('click', resetTimer);
+
+// Initialize timer display
+resetTimer();
+
+// ============================================================================
+// QUICK LINKS
+// ============================================================================
+let quicklinks = [];
+
+function loadQuicklinks() {
+  chrome.storage.sync.get(['quicklinks'], (result) => {
+    quicklinks = result.quicklinks || [];
+    renderQuicklinks();
+  });
+}
+
+function saveQuicklinks() {
+  chrome.storage.sync.set({ quicklinks });
+}
+
+function renderQuicklinks() {
+  const list = document.getElementById('quicklinks-list');
+  list.innerHTML = '';
+
+  quicklinks.forEach((link) => {
+    const li = document.createElement('li');
+
+    const anchor = document.createElement('a');
+    anchor.href = link.url;
+    anchor.textContent = link.name;
+    anchor.target = '_blank';
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.textContent = '×';
+    deleteBtn.addEventListener('click', () => {
+      deleteQuicklink(link.id);
+    });
+
+    li.appendChild(anchor);
+    li.appendChild(deleteBtn);
+    list.appendChild(li);
+  });
+}
+
+function addQuicklink(name, url) {
+  const link = {
+    id: generateId(),
+    name,
+    url: url.startsWith('http') ? url : `https://${url}`,
+  };
+
+  quicklinks.push(link);
+  saveQuicklinks();
+  renderQuicklinks();
+}
+
+function deleteQuicklink(id) {
+  quicklinks = quicklinks.filter(l => l.id !== id);
+  saveQuicklinks();
+  renderQuicklinks();
+}
+
+document.getElementById('quicklink-input').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') {
+    const input = e.target;
+    const text = input.value.trim();
+
+    if (text) {
+      // Parse input: "Name | URL" or just "URL"
+      const parts = text.split('|').map(p => p.trim());
+      let name, url;
+
+      if (parts.length === 2) {
+        name = parts[0];
+        url = parts[1];
+      } else {
+        url = parts[0];
+        // Extract name from URL
+        try {
+          const urlObj = new URL(url.startsWith('http') ? url : `https://${url}`);
+          name = urlObj.hostname.replace('www.', '');
+        } catch {
+          name = url;
+        }
+      }
+
+      if (url) {
+        addQuicklink(name, url);
+        input.value = '';
+      }
+    }
+  }
+});
+
+// ============================================================================
 // WALLPAPER
 // ============================================================================
 function loadWallpaper() {
@@ -462,5 +756,7 @@ function loadWallpaper() {
 loadSettings();
 loadBookmarks();
 loadTodos();
+loadNotes();
+loadQuicklinks();
 loadWeather();
 loadWallpaper();
