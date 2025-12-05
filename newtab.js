@@ -314,6 +314,11 @@ const importBookmarksBtn = document.getElementById('import-bookmarks-btn');
 
 importBookmarksBtn.addEventListener('click', async () => {
   try {
+    // Check if bookmarks API is available
+    if (!chrome.bookmarks) {
+      throw new Error('Bookmarks permission not available. Please reload the extension at chrome://extensions/');
+    }
+
     importBookmarksBtn.textContent = 'Importing...';
     importBookmarksBtn.disabled = true;
 
@@ -364,11 +369,18 @@ importBookmarksBtn.addEventListener('click', async () => {
     }, 2000);
   } catch (error) {
     console.error('Import error:', error);
-    importBookmarksBtn.textContent = 'Import failed';
+
+    // Show helpful error message
+    if (error.message.includes('permission')) {
+      importBookmarksBtn.textContent = 'Reload extension first!';
+    } else {
+      importBookmarksBtn.textContent = 'Import failed';
+    }
+
     setTimeout(() => {
       importBookmarksBtn.textContent = 'Import from Chrome';
       importBookmarksBtn.disabled = false;
-    }, 2000);
+    }, 3000);
   }
 });
 
