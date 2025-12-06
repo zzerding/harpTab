@@ -147,6 +147,7 @@ const searchEngines = {
 // Search suggestions state
 let searchSuggestions = [];
 let selectedSuggestionIndex = -1;
+let suggestionsCache = new Map(); // Cache for performance
 
 const searchInput = document.getElementById('search-input');
 const searchForm = document.getElementById('search-form');
@@ -157,45 +158,116 @@ suggestionsDropdown.id = 'search-suggestions';
 suggestionsDropdown.className = 'search-suggestions';
 searchForm.appendChild(suggestionsDropdown);
 
+// Calculate relevance score for sorting
+function calculateRelevance(item, query) {
+  const lowerQuery = query.toLowerCase();
+  const title = (item.title || '').toLowerCase();
+  const url = (item.url || '').toLowerCase();
+
+  let score = 0;
+
+  // Exact domain match gets highest priority
+  try {
+    const domain = new URL(item.url).hostname.replace('www.', '');
+    if (domain === lowerQuery || domain.startsWith(lowerQuery + '.')) {
+      score += 1000;
+    }
+  } catch (e) {}
+
+  // URL starts with query
+  if (url.startsWith('https://' + lowerQuery) || url.startsWith('http://' + lowerQuery)) {
+    score += 500;
+  }
+
+  // Title starts with query
+  if (title.startsWith(lowerQuery)) {
+    score += 300;
+  }
+
+  // URL contains query
+  if (url.includes(lowerQuery)) {
+    score += 100;
+  }
+
+  // Title contains query
+  if (title.includes(lowerQuery)) {
+    score += 50;
+  }
+
+  // Boost for visit count (history items)
+  if (item.visitCount) {
+    score += Math.min(item.visitCount, 100);
+  }
+
+  // Boost for recent visits (last 7 days)
+  if (item.lastVisitTime) {
+    const daysSinceVisit = (Date.now() - item.lastVisitTime) / (24 * 60 * 60 * 1000);
+    if (daysSinceVisit < 7) {
+      score += 20;
+    }
+  }
+
+  // Boost for bookmarks
+  if (item.type === 'bookmark') {
+    score += 30;
+  }
+
+  // Boost for open tabs
+  if (item.type === 'tab') {
+    score += 40;
+  }
+
+  return score;
+}
+
 // Get search suggestions from bookmarks and history
 async function getSearchSuggestions(query) {
-  if (!query || query.length < 2) {
+  if (!query || query.length < 1) {
     return [];
+  }
+
+  // Check cache
+  const cacheKey = query.toLowerCase();
+  if (suggestionsCache.has(cacheKey)) {
+    return suggestionsCache.get(cacheKey);
   }
 
   const suggestions = [];
   const lowerQuery = query.toLowerCase();
 
   // Get from bookmarks
-  const matchingBookmarks = bookmarks.filter(b =>
-    b.name.toLowerCase().includes(lowerQuery) ||
-    b.url.toLowerCase().includes(lowerQuery)
-  ).slice(0, 3);
-
-  matchingBookmarks.forEach(b => {
-    suggestions.push({
+  const matchingBookmarks = bookmarks
+    .filter(b =>
+      b.name.toLowerCase().includes(lowerQuery) ||
+      b.url.toLowerCase().includes(lowerQuery)
+    )
+    .map(b => ({
       type: 'bookmark',
       title: b.name,
       url: b.url,
-      icon: getFaviconUrl(b.url)
-    });
-  });
+      icon: getFaviconUrl(b.url),
+      visitCount: 10 // Bookmarks get virtual visit count
+    }));
+
+  suggestions.push(...matchingBookmarks);
 
   // Get from Chrome history
   try {
     const historyItems = await chrome.history.search({
       text: query,
-      maxResults: 5,
-      startTime: Date.now() - (30 * 24 * 60 * 60 * 1000) // Last 30 days
+      maxResults: 20,
+      startTime: Date.now() - (90 * 24 * 60 * 60 * 1000) // Last 90 days
     });
 
-    historyItems.slice(0, 3).forEach(item => {
+    historyItems.forEach(item => {
       if (!suggestions.find(s => s.url === item.url)) {
         suggestions.push({
           type: 'history',
           title: item.title || item.url,
           url: item.url,
-          icon: getFaviconUrl(item.url)
+          icon: getFaviconUrl(item.url),
+          visitCount: item.visitCount || 0,
+          lastVisitTime: item.lastVisitTime
         });
       }
     });
@@ -207,25 +279,97 @@ async function getSearchSuggestions(query) {
   try {
     const tabs = await chrome.tabs.query({});
     const matchingTabs = tabs.filter(tab =>
-      tab.title?.toLowerCase().includes(lowerQuery) ||
-      tab.url?.toLowerCase().includes(lowerQuery)
-    ).slice(0, 2);
+      (tab.title?.toLowerCase().includes(lowerQuery) ||
+       tab.url?.toLowerCase().includes(lowerQuery)) &&
+      !suggestions.find(s => s.url === tab.url)
+    );
 
     matchingTabs.forEach(tab => {
-      if (!suggestions.find(s => s.url === tab.url)) {
-        suggestions.push({
-          type: 'tab',
-          title: tab.title || tab.url,
-          url: tab.url,
-          icon: getFaviconUrl(tab.url)
-        });
-      }
+      suggestions.push({
+        type: 'tab',
+        title: tab.title || tab.url,
+        url: tab.url,
+        icon: getFaviconUrl(tab.url),
+        visitCount: 15 // Open tabs get high priority
+      });
     });
   } catch (error) {
     console.error('Tabs search error:', error);
   }
 
-  return suggestions.slice(0, 8);
+  // Sort by relevance
+  const sorted = suggestions
+    .map(item => ({
+      ...item,
+      relevance: calculateRelevance(item, query)
+    }))
+    .sort((a, b) => b.relevance - a.relevance)
+    .slice(0, 8);
+
+  // Cache the result
+  suggestionsCache.set(cacheKey, sorted);
+
+  // Limit cache size
+  if (suggestionsCache.size > 100) {
+    const firstKey = suggestionsCache.keys().next().value;
+    suggestionsCache.delete(firstKey);
+  }
+
+  return sorted;
+}
+
+// Get inline suggestion for input preview
+function getInlineSuggestion(query) {
+  if (!searchSuggestions.length || !query) return '';
+
+  const firstSuggestion = searchSuggestions[0];
+  const lowerQuery = query.toLowerCase();
+
+  // Try to match URL domain
+  try {
+    const url = new URL(firstSuggestion.url);
+    let domain = url.hostname.replace('www.', '');
+
+    // If query matches start of domain, suggest the rest
+    if (domain.toLowerCase().startsWith(lowerQuery)) {
+      return domain.substring(query.length);
+    }
+
+    // Try with full URL path
+    const fullUrl = url.hostname + url.pathname;
+    if (fullUrl.toLowerCase().startsWith(lowerQuery)) {
+      return fullUrl.substring(query.length);
+    }
+  } catch (e) {}
+
+  return '';
+}
+
+// Update input preview
+function updateInputPreview(query) {
+  const preview = getInlineSuggestion(query);
+
+  // Remove old preview span
+  const oldPreview = searchInput.parentElement.querySelector('.input-preview');
+  if (oldPreview) {
+    oldPreview.remove();
+  }
+
+  if (preview) {
+    const previewSpan = document.createElement('span');
+    previewSpan.className = 'input-preview';
+    previewSpan.textContent = preview;
+
+    // Position it absolutely after the input
+    const inputRect = searchInput.getBoundingClientRect();
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    context.font = getComputedStyle(searchInput).font;
+    const textWidth = context.measureText(query).width;
+
+    previewSpan.style.left = `${24 + textWidth}px`; // 24px is input padding
+    searchInput.parentElement.appendChild(previewSpan);
+  }
 }
 
 // Render suggestions dropdown
@@ -259,7 +403,14 @@ function renderSuggestions(suggestions) {
 
     const url = document.createElement('div');
     url.className = 'suggestion-url';
-    url.textContent = suggestion.url;
+
+    // Show clean URL
+    try {
+      const urlObj = new URL(suggestion.url);
+      url.textContent = urlObj.hostname.replace('www.', '') + urlObj.pathname;
+    } catch (e) {
+      url.textContent = suggestion.url;
+    }
 
     const typeLabel = document.createElement('span');
     typeLabel.className = 'suggestion-type';
@@ -269,6 +420,14 @@ function renderSuggestions(suggestions) {
       tab: '📑'
     };
     typeLabel.textContent = typeIcons[suggestion.type] || '';
+
+    // Add visit count badge for high-traffic sites
+    if (suggestion.visitCount && suggestion.visitCount > 10) {
+      const badge = document.createElement('span');
+      badge.className = 'visit-badge';
+      badge.textContent = `${Math.min(suggestion.visitCount, 99)}`;
+      typeLabel.appendChild(badge);
+    }
 
     content.appendChild(title);
     content.appendChild(url);
@@ -286,27 +445,53 @@ function renderSuggestions(suggestions) {
   suggestionsDropdown.style.display = 'block';
 }
 
-// Handle search input
+// Handle search input with instant response
 let searchDebounceTimer;
+let lastQuery = '';
+
 searchInput.addEventListener('input', async (e) => {
+  const query = e.target.value.trim();
+
+  // Clear preview on empty
+  if (!query) {
+    suggestionsDropdown.style.display = 'none';
+    updateInputPreview('');
+    lastQuery = '';
+    return;
+  }
+
+  // Don't re-search same query
+  if (query === lastQuery) return;
+  lastQuery = query;
+
   clearTimeout(searchDebounceTimer);
   selectedSuggestionIndex = -1;
 
-  const query = e.target.value.trim();
-
-  if (!query) {
-    suggestionsDropdown.style.display = 'none';
-    return;
-  }
+  // Instant search for 1 character, slight delay for longer queries
+  const delay = query.length === 1 ? 0 : 50;
 
   searchDebounceTimer = setTimeout(async () => {
     searchSuggestions = await getSearchSuggestions(query);
     renderSuggestions(searchSuggestions);
-  }, 200);
+    updateInputPreview(query);
+  }, delay);
 });
 
 // Handle keyboard navigation
 searchInput.addEventListener('keydown', (e) => {
+  // Tab key - accept inline suggestion
+  if (e.key === 'Tab' && searchSuggestions.length > 0) {
+    e.preventDefault();
+    const preview = getInlineSuggestion(searchInput.value);
+    if (preview) {
+      searchInput.value += preview;
+      lastQuery = searchInput.value;
+      // Trigger new search
+      searchInput.dispatchEvent(new Event('input'));
+    }
+    return;
+  }
+
   if (suggestionsDropdown.style.display === 'none') return;
 
   if (e.key === 'ArrowDown') {
@@ -323,6 +508,7 @@ searchInput.addEventListener('keydown', (e) => {
   } else if (e.key === 'Escape') {
     suggestionsDropdown.style.display = 'none';
     selectedSuggestionIndex = -1;
+    updateInputPreview('');
   }
 });
 
