@@ -75,6 +75,11 @@ body {
   width: 100%;
   max-width: 600px;
   margin-bottom: 60px;
+  position: relative;
+}
+
+#search-form {
+  position: relative;
 }
 
 #search-input {
@@ -97,6 +102,91 @@ body {
 #search-input:focus {
   background: rgba(255, 255, 255, 0.3);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+/* Search suggestions dropdown */
+.search-suggestions {
+  display: none;
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  right: 0;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  border-radius: 16px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  max-height: 400px;
+  overflow-y: auto;
+  z-index: 100;
+}
+
+.search-suggestions::-webkit-scrollbar {
+  width: 8px;
+}
+
+.search-suggestions::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 4px;
+}
+
+.search-suggestions::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+}
+
+.suggestion-item {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  gap: 12px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.suggestion-item:last-child {
+  border-bottom: none;
+}
+
+.suggestion-item:hover,
+.suggestion-item.selected {
+  background: rgba(103, 126, 234, 0.15);
+}
+
+.suggestion-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.suggestion-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.suggestion-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestion-url {
+  font-size: 12px;
+  color: #666;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 2px;
+}
+
+.suggestion-type {
+  font-size: 16px;
+  opacity: 0.6;
+  flex-shrink: 0;
 }
 
 /* Bookmarks grid */
@@ -589,9 +679,18 @@ body {
   font-size: 13px;
 }
 
+#custom-engines-list {
+  margin-bottom: 12px;
+}
+
+.custom-engine-form input[type="text"] {
+  width: 100%;
+}
+
 #reset-wallpaper-btn,
 #import-bookmarks-btn,
-#clear-weather-cache-btn {
+#clear-weather-cache-btn,
+#add-engine-btn {
   padding: 8px 16px;
   font-size: 13px;
   margin-bottom: 6px;

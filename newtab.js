@@ -135,6 +135,7 @@ let settings = {
   showWeather: true,
   showTodos: true,
   showNotes: true,
+  customSearchEngines: [], // [{name, keyword, urlTemplate}]
 };
 
 const searchEngines = {
@@ -143,11 +144,213 @@ const searchEngines = {
   duckduckgo: 'https://duckduckgo.com/?q=',
 };
 
-document.getElementById('search-form').addEventListener('submit', (e) => {
+// Search suggestions state
+let searchSuggestions = [];
+let selectedSuggestionIndex = -1;
+
+const searchInput = document.getElementById('search-input');
+const searchForm = document.getElementById('search-form');
+
+// Create suggestions dropdown
+const suggestionsDropdown = document.createElement('div');
+suggestionsDropdown.id = 'search-suggestions';
+suggestionsDropdown.className = 'search-suggestions';
+searchForm.appendChild(suggestionsDropdown);
+
+// Get search suggestions from bookmarks and history
+async function getSearchSuggestions(query) {
+  if (!query || query.length < 2) {
+    return [];
+  }
+
+  const suggestions = [];
+  const lowerQuery = query.toLowerCase();
+
+  // Get from bookmarks
+  const matchingBookmarks = bookmarks.filter(b =>
+    b.name.toLowerCase().includes(lowerQuery) ||
+    b.url.toLowerCase().includes(lowerQuery)
+  ).slice(0, 3);
+
+  matchingBookmarks.forEach(b => {
+    suggestions.push({
+      type: 'bookmark',
+      title: b.name,
+      url: b.url,
+      icon: getFaviconUrl(b.url)
+    });
+  });
+
+  // Get from Chrome history
+  try {
+    const historyItems = await chrome.history.search({
+      text: query,
+      maxResults: 5,
+      startTime: Date.now() - (30 * 24 * 60 * 60 * 1000) // Last 30 days
+    });
+
+    historyItems.slice(0, 3).forEach(item => {
+      if (!suggestions.find(s => s.url === item.url)) {
+        suggestions.push({
+          type: 'history',
+          title: item.title || item.url,
+          url: item.url,
+          icon: getFaviconUrl(item.url)
+        });
+      }
+    });
+  } catch (error) {
+    console.error('History search error:', error);
+  }
+
+  // Get from open tabs
+  try {
+    const tabs = await chrome.tabs.query({});
+    const matchingTabs = tabs.filter(tab =>
+      tab.title?.toLowerCase().includes(lowerQuery) ||
+      tab.url?.toLowerCase().includes(lowerQuery)
+    ).slice(0, 2);
+
+    matchingTabs.forEach(tab => {
+      if (!suggestions.find(s => s.url === tab.url)) {
+        suggestions.push({
+          type: 'tab',
+          title: tab.title || tab.url,
+          url: tab.url,
+          icon: getFaviconUrl(tab.url)
+        });
+      }
+    });
+  } catch (error) {
+    console.error('Tabs search error:', error);
+  }
+
+  return suggestions.slice(0, 8);
+}
+
+// Render suggestions dropdown
+function renderSuggestions(suggestions) {
+  if (suggestions.length === 0) {
+    suggestionsDropdown.style.display = 'none';
+    return;
+  }
+
+  suggestionsDropdown.innerHTML = '';
+  suggestions.forEach((suggestion, index) => {
+    const item = document.createElement('div');
+    item.className = 'suggestion-item';
+    if (index === selectedSuggestionIndex) {
+      item.classList.add('selected');
+    }
+
+    const icon = document.createElement('img');
+    icon.className = 'suggestion-icon';
+    icon.src = suggestion.icon || 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="%23ccc"/></svg>';
+    icon.onerror = () => {
+      icon.src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="%23ccc"/></svg>';
+    };
+
+    const content = document.createElement('div');
+    content.className = 'suggestion-content';
+
+    const title = document.createElement('div');
+    title.className = 'suggestion-title';
+    title.textContent = suggestion.title;
+
+    const url = document.createElement('div');
+    url.className = 'suggestion-url';
+    url.textContent = suggestion.url;
+
+    const typeLabel = document.createElement('span');
+    typeLabel.className = 'suggestion-type';
+    const typeIcons = {
+      bookmark: '★',
+      history: '🕐',
+      tab: '📑'
+    };
+    typeLabel.textContent = typeIcons[suggestion.type] || '';
+
+    content.appendChild(title);
+    content.appendChild(url);
+    item.appendChild(icon);
+    item.appendChild(content);
+    item.appendChild(typeLabel);
+
+    item.addEventListener('click', () => {
+      window.location.href = suggestion.url;
+    });
+
+    suggestionsDropdown.appendChild(item);
+  });
+
+  suggestionsDropdown.style.display = 'block';
+}
+
+// Handle search input
+let searchDebounceTimer;
+searchInput.addEventListener('input', async (e) => {
+  clearTimeout(searchDebounceTimer);
+  selectedSuggestionIndex = -1;
+
+  const query = e.target.value.trim();
+
+  if (!query) {
+    suggestionsDropdown.style.display = 'none';
+    return;
+  }
+
+  searchDebounceTimer = setTimeout(async () => {
+    searchSuggestions = await getSearchSuggestions(query);
+    renderSuggestions(searchSuggestions);
+  }, 200);
+});
+
+// Handle keyboard navigation
+searchInput.addEventListener('keydown', (e) => {
+  if (suggestionsDropdown.style.display === 'none') return;
+
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    selectedSuggestionIndex = Math.min(
+      selectedSuggestionIndex + 1,
+      searchSuggestions.length - 1
+    );
+    renderSuggestions(searchSuggestions);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    selectedSuggestionIndex = Math.max(selectedSuggestionIndex - 1, -1);
+    renderSuggestions(searchSuggestions);
+  } else if (e.key === 'Escape') {
+    suggestionsDropdown.style.display = 'none';
+    selectedSuggestionIndex = -1;
+  }
+});
+
+// Handle form submit
+searchForm.addEventListener('submit', (e) => {
   e.preventDefault();
-  const query = document.getElementById('search-input').value.trim();
+  const query = searchInput.value.trim();
 
   if (!query) return;
+
+  // If a suggestion is selected, navigate to it
+  if (selectedSuggestionIndex >= 0 && searchSuggestions[selectedSuggestionIndex]) {
+    window.location.href = searchSuggestions[selectedSuggestionIndex].url;
+    return;
+  }
+
+  // Check for custom search engine keyword
+  const parts = query.split(' ');
+  const keyword = parts[0].toLowerCase();
+
+  // Check custom search engines
+  const customEngine = settings.customSearchEngines.find(e => e.keyword === keyword);
+  if (customEngine && parts.length > 1) {
+    const searchTerm = parts.slice(1).join(' ');
+    const url = customEngine.urlTemplate.replace('{query}', encodeURIComponent(searchTerm));
+    window.location.href = url;
+    return;
+  }
 
   // If it looks like a URL, navigate directly
   if (query.includes('.') && !query.includes(' ')) {
@@ -157,6 +360,13 @@ document.getElementById('search-form').addEventListener('submit', (e) => {
     // Otherwise, search using selected search engine
     const searchUrl = searchEngines[settings.searchEngine] || searchEngines.google;
     window.location.href = `${searchUrl}${encodeURIComponent(query)}`;
+  }
+});
+
+// Hide suggestions when clicking outside
+document.addEventListener('click', (e) => {
+  if (!searchForm.contains(e.target)) {
+    suggestionsDropdown.style.display = 'none';
   }
 });
 
@@ -319,7 +529,75 @@ function populateSettingsForm() {
   document.getElementById('show-weather').checked = settings.showWeather;
   document.getElementById('show-todos').checked = settings.showTodos;
   document.getElementById('show-notes').checked = settings.showNotes;
+  renderCustomEngines();
 }
+
+function renderCustomEngines() {
+  const list = document.getElementById('custom-engines-list');
+  list.innerHTML = '';
+
+  if (settings.customSearchEngines.length === 0) {
+    list.innerHTML = '<div style="font-size: 12px; opacity: 0.7; margin-bottom: 8px;">No custom engines yet</div>';
+    return;
+  }
+
+  settings.customSearchEngines.forEach((engine, index) => {
+    const item = document.createElement('div');
+    item.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; margin-bottom: 6px; background: rgba(255,255,255,0.2); border-radius: 8px;';
+
+    const info = document.createElement('div');
+    info.style.flex = '1';
+    info.innerHTML = `
+      <div style="font-size: 13px; font-weight: 500;">${engine.name}</div>
+      <div style="font-size: 11px; opacity: 0.8;">Keyword: ${engine.keyword}</div>
+    `;
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.textContent = '×';
+    deleteBtn.style.cssText = 'background: rgba(255,0,0,0.7); border: none; border-radius: 4px; color: white; cursor: pointer; font-size: 16px; padding: 2px 8px;';
+    deleteBtn.addEventListener('click', () => {
+      settings.customSearchEngines.splice(index, 1);
+      saveSettings();
+      renderCustomEngines();
+    });
+
+    item.appendChild(info);
+    item.appendChild(deleteBtn);
+    list.appendChild(item);
+  });
+}
+
+// Add custom search engine
+document.getElementById('add-engine-btn').addEventListener('click', () => {
+  const name = document.getElementById('engine-name').value.trim();
+  const keyword = document.getElementById('engine-keyword').value.trim().toLowerCase();
+  const urlTemplate = document.getElementById('engine-url').value.trim();
+
+  if (!name || !keyword || !urlTemplate) {
+    alert('Please fill in all fields');
+    return;
+  }
+
+  if (!urlTemplate.includes('{query}')) {
+    alert('URL template must contain {query} placeholder');
+    return;
+  }
+
+  // Check for duplicate keyword
+  if (settings.customSearchEngines.find(e => e.keyword === keyword)) {
+    alert('Keyword already exists');
+    return;
+  }
+
+  settings.customSearchEngines.push({ name, keyword, urlTemplate });
+  saveSettings();
+  renderCustomEngines();
+
+  // Clear inputs
+  document.getElementById('engine-name').value = '';
+  document.getElementById('engine-keyword').value = '';
+  document.getElementById('engine-url').value = '';
+});
 
 function applySettings() {
   // Toggle widget visibility

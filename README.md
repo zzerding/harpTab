@@ -7,6 +7,8 @@ A powerful new tab page replacement for Chrome with bookmarks, search, widgets, 
 ### Core Features
 - **Custom Bookmarks Grid**: Visual grid of your favorite websites with favicons
 - **Import Chrome Bookmarks**: One-click import from Chrome bookmark bar
+- **Enhanced Search Bar**: Smart auto-complete with history, bookmarks, and tabs
+- **Custom Search Engines**: Add unlimited custom engines with keyword shortcuts
 - **Multiple Search Engines**: Choose between Google, Bing, or DuckDuckGo
 - **Live Clock**: Always-on time display
 - **Todos Widget**: Simple task management with completion tracking
@@ -93,6 +95,15 @@ A powerful new tab page replacement for Chrome with bookmarks, search, widgets, 
 - **Wallpaper**: Upload a custom background image or reset to default gradient
 - **Bookmarks**: Click "Import from Chrome" to import bookmark bar bookmarks
 - **Search Engine**: Choose between Google, Bing, or DuckDuckGo
+- **Custom Search Engines**: Add your own search engines with:
+  - Name (e.g., "YouTube")
+  - Keyword (e.g., "yt")
+  - URL template with {query} placeholder
+  - Common examples:
+    - YouTube: `https://youtube.com/results?search_query={query}`
+    - GitHub: `https://github.com/search?q={query}`
+    - Reddit: `https://reddit.com/search?q={query}`
+    - Wikipedia: `https://en.wikipedia.org/wiki/{query}`
 - **Weather Location**: Enter your city name (e.g., "New York", "Tokyo")
 - **Widgets**: Toggle weather, todos, and notes widgets on/off
 - **Tab Management**: Configure all TabBro features (see below)
@@ -113,8 +124,19 @@ A powerful new tab page replacement for Chrome with bookmarks, search, widgets, 
 
 ### Search
 - Type in the search bar and press Enter
-- URLs (containing `.`) navigate directly
-- Everything else searches using your selected search engine
+- **Smart Auto-complete**: Type 2+ characters to see suggestions from:
+  - ★ Your bookmarks
+  - 🕐 Browse history (last 30 days)
+  - 📑 Open tabs
+- **Keyboard Navigation**:
+  - ↑/↓ arrows to navigate suggestions
+  - Enter to select
+  - Esc to close
+- **Custom Search Engines**: Add your own search engines with keywords
+  - Example: Type "yt javascript tutorial" to search YouTube
+  - Example: Type "gh react" to search GitHub
+- **URL Detection**: URLs (containing `.`) navigate directly
+- **Default Search**: Everything else uses your selected default engine
 
 ### Todos
 - Type in the todos input and press Enter to add
