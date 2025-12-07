@@ -32,7 +32,6 @@ let tabBroSettings = {
 
 // Tab state tracking
 let tabStates = {}; // {tabId: {lastActive: timestamp, isPinned: bool, url: string}}
-let suspendedTabs = new Set(); // Set of suspended tab IDs
 
 // ============================================================================
 // INITIALIZATION
@@ -91,11 +90,6 @@ chrome.tabs.onActivated.addListener(async (activeInfo) => {
       tabStates[id].isMain = false;
     }
   });
-
-  // If tab was suspended, restore it
-  if (suspendedTabs.has(activeInfo.tabId)) {
-    unsuspendTab(activeInfo.tabId);
-  }
 });
 
 // Track tab creation
@@ -143,7 +137,6 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
 // Track tab removal
 chrome.tabs.onRemoved.addListener((tabId) => {
   delete tabStates[tabId];
-  suspendedTabs.delete(tabId);
 });
 
 // ============================================================================
@@ -160,55 +153,31 @@ async function checkAndSuspendIdleTabs() {
     const state = tabStates[tab.id];
     if (!state) continue;
 
-    // Skip if already suspended, pinned, active, or on excluded URL
-    if (suspendedTabs.has(tab.id) || tab.pinned || tab.active) continue;
+    // Skip if already discarded, pinned, active, or on excluded URL
+    if (tab.discarded || tab.pinned || tab.active) continue;
     if (tabBroSettings.suspendExcludedUrls.some(url => tab.url?.includes(url))) continue;
 
     // Skip special Chrome URLs
     if (tab.url?.startsWith('chrome://') || tab.url?.startsWith('chrome-extension://')) continue;
 
+    // Skip audio playing tabs
+    if (tab.audible) continue;
+
     const idleTime = now - state.lastActive;
     if (idleTime > suspendThreshold) {
-      await suspendTab(tab.id, tab.url);
+      await suspendTab(tab.id);
     }
   }
 }
 
-async function suspendTab(tabId, originalUrl) {
+async function suspendTab(tabId) {
   try {
-    // Mark as suspended
-    suspendedTabs.add(tabId);
-
-    // Store original URL for restoration
-    await chrome.storage.local.set({
-      [`suspended_${tabId}`]: originalUrl
-    });
-
-    // Replace tab with lightweight suspended page
-    await chrome.tabs.update(tabId, {
-      url: `data:text/html,<html><head><title>Suspended Tab</title><style>body{margin:0;padding:40px;font-family:system-ui;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:white;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;}h1{font-size:48px;font-weight:300;margin-bottom:20px;}p{font-size:18px;opacity:0.9;margin-bottom:30px;}.url{background:rgba(255,255,255,0.2);padding:12px 24px;border-radius:8px;font-family:monospace;margin-bottom:20px;}.info{font-size:14px;opacity:0.7;}</style></head><body><h1>💤 Tab Suspended</h1><p>This tab was suspended to save memory</p><div class="url">${originalUrl}</div><div class="info">Click anywhere to restore</div></body></html>`
-    });
-
-    console.log(`Suspended tab ${tabId}: ${originalUrl}`);
+    await chrome.tabs.discard(tabId);
+    console.log(`Discarded tab ${tabId}`);
+    return true;
   } catch (error) {
-    console.error(`Failed to suspend tab ${tabId}:`, error);
-    suspendedTabs.delete(tabId);
-  }
-}
-
-async function unsuspendTab(tabId) {
-  try {
-    const result = await chrome.storage.local.get([`suspended_${tabId}`]);
-    const originalUrl = result[`suspended_${tabId}`];
-
-    if (originalUrl) {
-      await chrome.tabs.update(tabId, { url: originalUrl });
-      await chrome.storage.local.remove([`suspended_${tabId}`]);
-      suspendedTabs.delete(tabId);
-      console.log(`Restored tab ${tabId}: ${originalUrl}`);
-    }
-  } catch (error) {
-    console.error(`Failed to unsuspend tab ${tabId}:`, error);
+    console.error(`Failed to discard tab ${tabId}:`, error);
+    return false;
   }
 }
 
@@ -272,23 +241,37 @@ async function enforceTabLimit() {
 
   if (nonPinnedTabs.length > tabBroSettings.maxTabs) {
     // Find oldest non-active tab
+    // Also filter out audible tabs as they often cannot be discarded
     const sortedTabs = nonPinnedTabs
-      .filter(tab => !tab.active)
+      .filter(tab => !tab.active && !tab.audible)
       .sort((a, b) => {
         const stateA = tabStates[a.id];
         const stateB = tabStates[b.id];
         return (stateA?.lastActive || 0) - (stateB?.lastActive || 0);
       });
 
-    // Suspend or close the oldest tab
-    if (sortedTabs.length > 0) {
-      const oldestTab = sortedTabs[0];
+    // Try to suspend/close tabs starting from the oldest until one succeeds
+    for (const oldestTab of sortedTabs) {
+      let success = false;
       if (tabBroSettings.suspendEnabled) {
-        await suspendTab(oldestTab.id, oldestTab.url);
+        // Try to suspend
+        success = await suspendTab(oldestTab.id);
       } else {
-        await chrome.tabs.remove(oldestTab.id);
+        // Try to close
+        try {
+          await chrome.tabs.remove(oldestTab.id);
+          success = true;
+        } catch (e) {
+          console.error(`Failed to close tab ${oldestTab.id}:`, e);
+        }
       }
-      console.log(`Tab limit enforced: suspended/closed tab ${oldestTab.id}`);
+
+      if (success) {
+        console.log(`Tab limit enforced: suspended/closed tab ${oldestTab.id}`);
+        break; // Stop after successfully handling one tab
+      } else {
+        console.log(`Could not enforce limit on tab ${oldestTab.id}, trying next oldest...`);
+      }
     }
   }
 }
@@ -447,8 +430,8 @@ async function suspendHeavyTabs() {
     if (!state || tab.pinned || tab.active) continue;
 
     const idleTime = now - state.lastActive;
-    if (idleTime > threshold && !suspendedTabs.has(tab.id)) {
-      await suspendTab(tab.id, tab.url);
+    if (idleTime > threshold && !tab.discarded) {
+      await suspendTab(tab.id);
     }
   }
 }
@@ -474,7 +457,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           const tabs = await chrome.tabs.query({});
           const stats = {
             totalTabs: tabs.length,
-            suspendedTabs: suspendedTabs.size,
+            suspendedTabs: tabs.filter(t => t.discarded).length,
             pinnedTabs: tabs.filter(t => t.pinned).length,
           };
           sendResponse(stats);
@@ -511,11 +494,16 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           break;
 
         case 'unsuspendAll':
-          const suspendedIds = Array.from(suspendedTabs);
-          for (const tabId of suspendedIds) {
-            await unsuspendTab(tabId);
+          // For native discard, "unsuspend" just means reloading the tabs
+          // But usually users just click them. We can force reload if really needed,
+          // but reloading all discarded tabs at once is a bad idea (performance storm).
+          // We'll just return success as this concept doesn't map 1:1 anymore.
+          // Or we could actually reload them? Let's reload them to be safe if user explicitly asked.
+          const discardedTabs = await chrome.tabs.query({ discarded: true });
+          for (const tab of discardedTabs) {
+            await chrome.tabs.reload(tab.id);
           }
-          sendResponse({ success: true, restored: suspendedIds.length });
+          sendResponse({ success: true, restored: discardedTabs.length });
           break;
 
         case 'addReminder':
@@ -561,7 +549,7 @@ chrome.runtime.onInstalled.addListener(() => {
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId === 'suspendTab') {
-    await suspendTab(tab.id, tab.url);
+    await suspendTab(tab.id);
   } else if (info.menuItemId === 'pinTab') {
     await chrome.tabs.update(tab.id, { pinned: !tab.pinned });
   }
