@@ -172,7 +172,7 @@ function calculateRelevance(item, query) {
     if (domain === lowerQuery || domain.startsWith(lowerQuery + '.')) {
       score += 1000;
     }
-  } catch (e) {}
+  } catch (e) { }
 
   // URL starts with query
   if (url.startsWith('https://' + lowerQuery) || url.startsWith('http://' + lowerQuery)) {
@@ -280,7 +280,7 @@ async function getSearchSuggestions(query) {
     const tabs = await chrome.tabs.query({});
     const matchingTabs = tabs.filter(tab =>
       (tab.title?.toLowerCase().includes(lowerQuery) ||
-       tab.url?.toLowerCase().includes(lowerQuery)) &&
+        tab.url?.toLowerCase().includes(lowerQuery)) &&
       !suggestions.find(s => s.url === tab.url)
     );
 
@@ -340,7 +340,7 @@ function getInlineSuggestion(query) {
     if (fullUrl.toLowerCase().startsWith(lowerQuery)) {
       return fullUrl.substring(query.length);
     }
-  } catch (e) {}
+  } catch (e) { }
 
   return '';
 }
@@ -988,8 +988,17 @@ function renderTodos() {
     const text = document.createElement('span');
     text.textContent = todo.text;
 
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'todo-delete';
+    deleteBtn.textContent = '×';
+    deleteBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      deleteTodo(todo.id);
+    });
+
     li.appendChild(checkbox);
     li.appendChild(text);
+    li.appendChild(deleteBtn);
 
     li.addEventListener('click', () => {
       todo.completed = !todo.completed;
@@ -1009,6 +1018,12 @@ function addTodo(text) {
   };
 
   todos.push(todo);
+  saveTodos();
+  renderTodos();
+}
+
+function deleteTodo(id) {
+  todos = todos.filter(t => t.id !== id);
   saveTodos();
   renderTodos();
 }
