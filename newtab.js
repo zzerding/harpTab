@@ -556,10 +556,12 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// ============================================================================
 // BOOKMARKS
 // ============================================================================
-let bookmarks = [];
+let topSites = []; // Top 10 most visited sites
+let customBookmarks = []; // User's custom bookmarks
+let topSitesCustomNames = {}; // Store custom names for top sites
+let editingBookmark = null; // Track which bookmark is being edited
 
 function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).substr(2);
@@ -574,79 +576,203 @@ function getFaviconUrl(url) {
   }
 }
 
-function loadBookmarks() {
-  chrome.storage.sync.get(['bookmarks'], (result) => {
-    bookmarks = result.bookmarks || [];
-    renderBookmarks();
+// Load top sites from Chrome API
+function loadTopSites() {
+  if (chrome.topSites) {
+    chrome.topSites.get((sites) => {
+      topSites = sites.slice(0, 10).map((site, index) => ({
+        id: 'top-' + index,
+        url: site.url,
+        title: site.title,
+        isTopSite: true
+      }));
+      renderTopSites();
+    });
+  }
+}
+
+// Load custom bookmarks from storage
+function loadCustomBookmarks() {
+  chrome.storage.sync.get(['customBookmarks', 'topSitesCustomNames'], (result) => {
+    customBookmarks = result.customBookmarks || [];
+    topSitesCustomNames = result.topSitesCustomNames || {};
+    renderCustomBookmarks();
+    renderTopSites(); // Re-render top sites with custom names
   });
 }
 
-function saveBookmarks() {
-  chrome.storage.sync.set({ bookmarks });
+// Save custom bookmarks to storage
+function saveCustomBookmarks() {
+  chrome.storage.sync.set({ customBookmarks });
 }
 
-function renderBookmarks() {
-  const grid = document.getElementById('bookmarks-grid');
+// Save custom names for top sites
+function saveTopSitesCustomNames() {
+  chrome.storage.sync.set({ topSitesCustomNames });
+}
+
+// Render top sites row
+function renderTopSites() {
+  const grid = document.getElementById('top-sites-grid');
   grid.innerHTML = '';
 
-  bookmarks.forEach((bookmark) => {
-    const item = document.createElement('div');
-    item.className = 'bookmark-item';
-
-    const icon = document.createElement('div');
-    icon.className = 'bookmark-icon';
-
-    const faviconUrl = getFaviconUrl(bookmark.url);
-    if (faviconUrl) {
-      const img = document.createElement('img');
-      img.src = faviconUrl;
-      img.alt = bookmark.name;
-      icon.appendChild(img);
-    } else {
-      icon.textContent = bookmark.name.charAt(0).toUpperCase();
-    }
-
-    const name = document.createElement('div');
-    name.className = 'bookmark-name';
-    name.textContent = bookmark.name;
-
-    const deleteBtn = document.createElement('button');
-    deleteBtn.className = 'bookmark-delete';
-    deleteBtn.textContent = '×';
-    deleteBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      deleteBookmark(bookmark.id);
-    });
-
-    item.appendChild(deleteBtn);
-    item.appendChild(icon);
-    item.appendChild(name);
-
-    item.addEventListener('click', () => {
-      window.location.href = bookmark.url;
-    });
-
+  topSites.forEach((site) => {
+    const item = createBookmarkElement(site, true);
     grid.appendChild(item);
   });
+
+  // Fill empty slots if less than 10
+  for (let i = topSites.length; i < 10; i++) {
+    const placeholder = document.createElement('div');
+    placeholder.className = 'bookmark-item bookmark-placeholder';
+    placeholder.style.opacity = '0.3';
+    grid.appendChild(placeholder);
+  }
 }
 
-function addBookmark(name, url) {
+// Render custom bookmarks row
+function renderCustomBookmarks() {
+  const grid = document.getElementById('custom-bookmarks-grid');
+  grid.innerHTML = '';
+
+  customBookmarks.forEach((bookmark) => {
+    const item = createBookmarkElement(bookmark, false);
+    grid.appendChild(item);
+  });
+
+  // Fill empty slots if less than 10
+  for (let i = customBookmarks.length; i < 10; i++) {
+    const placeholder = document.createElement('div');
+    placeholder.className = 'bookmark-item bookmark-placeholder';
+    placeholder.style.opacity = '0.3';
+    grid.appendChild(placeholder);
+  }
+}
+
+// Create a bookmark element
+function createBookmarkElement(bookmark, isTopSite) {
+  const item = document.createElement('div');
+  item.className = 'bookmark-item';
+
+  const icon = document.createElement('div');
+  icon.className = 'bookmark-icon';
+
+  const faviconUrl = getFaviconUrl(bookmark.url);
+  if (faviconUrl) {
+    const img = document.createElement('img');
+    img.src = faviconUrl;
+    img.alt = bookmark.title || bookmark.name;
+    icon.appendChild(img);
+  } else {
+    icon.textContent = (bookmark.title || bookmark.name || '?').charAt(0).toUpperCase();
+  }
+
+  const name = document.createElement('div');
+  name.className = 'bookmark-name';
+
+  // Use custom name if available for top sites
+  if (isTopSite && topSitesCustomNames[bookmark.url]) {
+    name.textContent = topSitesCustomNames[bookmark.url];
+  } else {
+    name.textContent = bookmark.title || bookmark.name;
+  }
+
+  // Edit button
+  const editBtn = document.createElement('button');
+  editBtn.className = 'bookmark-edit';
+  editBtn.textContent = '✎';
+  editBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    openEditModal(bookmark, isTopSite);
+  });
+
+  // Delete button
+  const deleteBtn = document.createElement('button');
+  deleteBtn.className = 'bookmark-delete';
+  deleteBtn.textContent = '×';
+  deleteBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isTopSite) {
+      deleteTopSite(bookmark);
+    } else {
+      deleteCustomBookmark(bookmark.id);
+    }
+  });
+
+  item.appendChild(editBtn);
+  item.appendChild(deleteBtn);
+  item.appendChild(icon);
+  item.appendChild(name);
+
+  item.addEventListener('click', () => {
+    window.location.href = bookmark.url;
+  });
+
+  return item;
+}
+
+// Add a new custom bookmark
+function addCustomBookmark(name, url) {
+  if (customBookmarks.length >= 10) {
+    alert('Maximum 10 custom bookmarks allowed');
+    return;
+  }
+
   const bookmark = {
     id: generateId(),
     name,
     url: url.startsWith('http') ? url : `https://${url}`,
   };
 
-  bookmarks.push(bookmark);
-  saveBookmarks();
-  renderBookmarks();
+  customBookmarks.push(bookmark);
+  saveCustomBookmarks();
+  renderCustomBookmarks();
 }
 
-function deleteBookmark(id) {
-  bookmarks = bookmarks.filter(b => b.id !== id);
-  saveBookmarks();
-  renderBookmarks();
+// Delete a custom bookmark
+function deleteCustomBookmark(id) {
+  customBookmarks = customBookmarks.filter(b => b.id !== id);
+  saveCustomBookmarks();
+  renderCustomBookmarks();
+}
+
+// Delete a top site (just hide it, will reload on refresh)
+function deleteTopSite(site) {
+  topSites = topSites.filter(s => s.url !== site.url);
+  // Also remove custom name if exists
+  if (topSitesCustomNames[site.url]) {
+    delete topSitesCustomNames[site.url];
+    saveTopSitesCustomNames();
+  }
+  renderTopSites();
+}
+
+// Open edit modal
+function openEditModal(bookmark, isTopSite) {
+  editingBookmark = { ...bookmark, isTopSite };
+
+  const modal = document.getElementById('bookmark-modal');
+  const modalTitle = modal.querySelector('h2');
+  const nameInput = document.getElementById('bookmark-name');
+  const urlInput = document.getElementById('bookmark-url');
+
+  modalTitle.textContent = 'Edit Bookmark';
+
+  if (isTopSite) {
+    // For top sites, show custom name or original title
+    nameInput.value = topSitesCustomNames[bookmark.url] || bookmark.title;
+    urlInput.value = bookmark.url;
+    urlInput.disabled = true; // Can't change URL of top sites
+  } else {
+    nameInput.value = bookmark.name;
+    urlInput.value = bookmark.url;
+    urlInput.disabled = false;
+  }
+
+  modal.classList.add('active');
+  nameInput.focus();
 }
 
 // ============================================================================
@@ -657,20 +783,30 @@ const addBtn = document.getElementById('add-bookmark-btn');
 const closeBtn = document.querySelector('.close');
 const bookmarkForm = document.getElementById('bookmark-form');
 
+
 addBtn.addEventListener('click', () => {
-  modal.classList.add('active');
+  editingBookmark = null; // Clear editing state
+  const modalTitle = modal.querySelector('h2');
+  const urlInput = document.getElementById('bookmark-url');
+
+  modalTitle.textContent = 'Add Bookmark';
   document.getElementById('bookmark-name').value = '';
   document.getElementById('bookmark-url').value = '';
+  urlInput.disabled = false;
+
+  modal.classList.add('active');
   document.getElementById('bookmark-name').focus();
 });
 
 closeBtn.addEventListener('click', () => {
   modal.classList.remove('active');
+  editingBookmark = null;
 });
 
 window.addEventListener('click', (e) => {
   if (e.target === modal) {
     modal.classList.remove('active');
+    editingBookmark = null;
   }
 });
 
@@ -679,10 +815,32 @@ bookmarkForm.addEventListener('submit', (e) => {
   const name = document.getElementById('bookmark-name').value.trim();
   const url = document.getElementById('bookmark-url').value.trim();
 
-  if (name && url) {
-    addBookmark(name, url);
-    modal.classList.remove('active');
+  if (!name || !url) return;
+
+  if (editingBookmark) {
+    // Editing existing bookmark
+    if (editingBookmark.isTopSite) {
+      // Save custom name for top site
+      topSitesCustomNames[editingBookmark.url] = name;
+      saveTopSitesCustomNames();
+      renderTopSites();
+    } else {
+      // Update custom bookmark
+      const bookmark = customBookmarks.find(b => b.id === editingBookmark.id);
+      if (bookmark) {
+        bookmark.name = name;
+        bookmark.url = url.startsWith('http') ? url : `https://${url}`;
+        saveCustomBookmarks();
+        renderCustomBookmarks();
+      }
+    }
+    editingBookmark = null;
+  } else {
+    // Adding new bookmark
+    addCustomBookmark(name, url);
   }
+
+  modal.classList.remove('active');
 });
 
 // ============================================================================
@@ -881,82 +1039,7 @@ clearWeatherCacheBtn.addEventListener('click', async () => {
   }, 2000);
 });
 
-// ============================================================================
-// IMPORT CHROME BOOKMARKS
-// ============================================================================
-const importBookmarksBtn = document.getElementById('import-bookmarks-btn');
 
-importBookmarksBtn.addEventListener('click', async () => {
-  try {
-    // Check if bookmarks API is available
-    if (!chrome.bookmarks) {
-      throw new Error('Bookmarks permission not available. Please reload the extension at chrome://extensions/');
-    }
-
-    importBookmarksBtn.textContent = 'Importing...';
-    importBookmarksBtn.disabled = true;
-
-    const tree = await chrome.bookmarks.getTree();
-    const importedBookmarks = [];
-
-    // Recursively find bookmarks in bookmark bar
-    function findBookmarks(nodes) {
-      for (const node of nodes) {
-        // Bookmark bar is usually id '1'
-        if (node.title === 'Bookmarks Bar' || node.title === 'Bookmarks bar') {
-          extractBookmarks(node.children || []);
-        }
-        if (node.children) {
-          findBookmarks(node.children);
-        }
-      }
-    }
-
-    function extractBookmarks(nodes) {
-      for (const node of nodes) {
-        if (node.url) {
-          // It's a bookmark, not a folder
-          importedBookmarks.push({
-            id: generateId(),
-            name: node.title || 'Untitled',
-            url: node.url,
-          });
-        }
-        // Don't recurse into subfolders - only top level bookmarks
-      }
-    }
-
-    findBookmarks(tree);
-
-    // Deduplicate by URL
-    const existingUrls = new Set(bookmarks.map(b => b.url));
-    const newBookmarks = importedBookmarks.filter(b => !existingUrls.has(b.url));
-
-    bookmarks.push(...newBookmarks);
-    saveBookmarks();
-    renderBookmarks();
-
-    importBookmarksBtn.textContent = `Imported ${newBookmarks.length} bookmarks`;
-    setTimeout(() => {
-      importBookmarksBtn.textContent = 'Import from Chrome';
-      importBookmarksBtn.disabled = false;
-    }, 2000);
-  } catch (error) {
-    console.error('Import error:', error);
-
-    // Show helpful error message
-    if (error.message.includes('permission')) {
-      importBookmarksBtn.textContent = 'Reload extension first!';
-    } else {
-      importBookmarksBtn.textContent = 'Import failed';
-    }
-
-    setTimeout(() => {
-      importBookmarksBtn.textContent = 'Import from Chrome';
-      importBookmarksBtn.disabled = false;
-    }, 3000);
-  }
-});
 
 // ============================================================================
 // TODOS
@@ -1217,7 +1300,8 @@ function loadWallpaper() {
 // ============================================================================
 loadSettings();
 loadTabBroSettings();
-loadBookmarks();
+loadTopSites();
+loadCustomBookmarks();
 loadTodos();
 loadNotes();
 loadWeather();

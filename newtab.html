@@ -2,12 +2,14 @@
 <!-- ABOUTME: Main new tab page that replaces Chrome's default new tab -->
 <!-- ABOUTME: Contains search bar, bookmark grid, and widgets for clock/weather/todos -->
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>New Tab</title>
   <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
   <!-- Wallpaper container -->
   <div id="wallpaper"></div>
@@ -23,22 +25,30 @@
     <!-- Search bar -->
     <div class="search-container">
       <form id="search-form">
-        <input
-          type="text"
-          id="search-input"
-          placeholder="Search Google or enter URL"
-          autocomplete="off"
-        >
+        <input type="text" id="search-input" placeholder="Search Google or enter URL" autocomplete="off">
       </form>
     </div>
 
-    <!-- Bookmarks grid -->
-    <div class="bookmarks-grid" id="bookmarks-grid">
-      <!-- Bookmarks will be rendered here -->
+    <!-- Bookmarks section -->
+    <div class="bookmarks-section">
+      <!-- Top Sites Row -->
+      <div class="bookmarks-row">
+        <div class="bookmarks-grid top-sites-grid" id="top-sites-grid">
+          <!-- Top sites will be rendered here -->
+        </div>
+      </div>
+
+      <!-- Custom Bookmarks Row -->
+      <div class="bookmarks-row">
+        <div class="bookmarks-grid custom-bookmarks-grid" id="custom-bookmarks-grid">
+          <!-- Custom bookmarks will be rendered here -->
+        </div>
+      </div>
     </div>
 
     <!-- Add bookmark button -->
     <button class="add-bookmark-btn" id="add-bookmark-btn">+ Add Bookmark</button>
+
 
     <!-- Widgets section -->
     <div class="widgets">
@@ -105,11 +115,7 @@
         <button id="reset-wallpaper-btn">Reset to Default</button>
       </div>
 
-      <div class="settings-section">
-        <h3>Bookmarks</h3>
-        <button id="import-bookmarks-btn">Import from Chrome</button>
-        <small>Import bookmarks from your Chrome bookmark bar</small>
-      </div>
+
 
       <div class="settings-section">
         <h3>Search Engine</h3>
@@ -126,7 +132,9 @@
         <div class="custom-engine-form" style="margin-top: 12px;">
           <input type="text" id="engine-name" placeholder="Name (e.g., YouTube)" style="margin-bottom: 8px;">
           <input type="text" id="engine-keyword" placeholder="Keyword (e.g., yt)" style="margin-bottom: 8px;">
-          <input type="text" id="engine-url" placeholder="URL with {query} (e.g., https://youtube.com/results?search_query={query})" style="margin-bottom: 8px;">
+          <input type="text" id="engine-url"
+            placeholder="URL with {query} (e.g., https://youtube.com/results?search_query={query})"
+            style="margin-bottom: 8px;">
           <button id="add-engine-btn" style="width: 100%;">Add Search Engine</button>
         </div>
         <small>Usage: Type "keyword search term" (e.g., "yt javascript tutorials")</small>
@@ -207,4 +215,5 @@
 
   <script src="newtab.js"></script>
 </body>
+
 </html>
