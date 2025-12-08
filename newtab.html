@@ -88,6 +88,12 @@
       </div>
 
     </div>
+
+    <!-- Scroll Indicator -->
+    <div class="scroll-indicator" id="scroll-indicator">
+      <div class="scroll-indicator-icon">↓</div>
+      <div class="scroll-indicator-text">Scroll Down</div>
+    </div>
   </div>
 
   <!-- Modal for adding/editing bookmarks -->
@@ -210,6 +216,36 @@
       </div>
 
       <button id="save-settings-btn">Save Settings</button>
+    </div>
+  </div>
+
+  <!-- Second Screen -->
+  <div class="second-screen" id="second-screen">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-title">Tab Groups</div>
+        <ul class="tree-view" id="tab-groups-tree">
+          <!-- Tab groups will be rendered here -->
+        </ul>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">Bookmarks</div>
+        <ul class="tree-view" id="bookmarks-tree">
+          <!-- Bookmarks tree will be rendered here -->
+        </ul>
+      </div>
+    </div>
+
+    <!-- Content Area -->
+    <div class="content-area">
+      <div class="content-header">
+        <h2 class="content-title" id="content-title">Select a group</h2>
+      </div>
+      <div class="content-grid" id="content-grid">
+        <!-- Content items will be rendered here -->
+      </div>
     </div>
   </div>
 

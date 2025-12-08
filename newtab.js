@@ -1307,3 +1307,276 @@ loadNotes();
 loadWeather();
 loadWallpaper();
 updateTabStats();
+
+// ============================================================================
+// SECOND SCREEN LOGIC
+// ============================================================================
+
+const tabGroupsTree = document.getElementById('tab-groups-tree');
+const bookmarksTree = document.getElementById('bookmarks-tree');
+const contentTitle = document.getElementById('content-title');
+const contentGrid = document.getElementById('content-grid');
+
+// Initialize second screen
+document.addEventListener('DOMContentLoaded', () => {
+  loadBookmarksTree();
+  loadTabGroups();
+  initScrollIndicator();
+});
+
+// ============================================================================
+// SCROLL INDICATOR
+// ============================================================================
+function initScrollIndicator() {
+  const scrollIndicator = document.getElementById('scroll-indicator');
+  const secondScreen = document.getElementById('second-screen');
+
+  if (!scrollIndicator || !secondScreen) return;
+
+  // Click to scroll to second screen
+  scrollIndicator.addEventListener('click', () => {
+    secondScreen.scrollIntoView({ behavior: 'smooth' });
+  });
+
+  // Hide indicator when scrolling down
+  let lastScrollTop = 0;
+  window.addEventListener('scroll', () => {
+    const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+
+    // If scrolled down more than 100px, hide indicator
+    if (scrollTop > 100) {
+      scrollIndicator.style.opacity = '0';
+      scrollIndicator.style.pointerEvents = 'none';
+    } else {
+      scrollIndicator.style.opacity = '0.7';
+      scrollIndicator.style.pointerEvents = 'auto';
+    }
+
+    lastScrollTop = scrollTop;
+  });
+}
+
+
+// Load Bookmarks Tree
+function loadBookmarksTree() {
+  chrome.bookmarks.getTree((tree) => {
+    const root = tree[0]; // Root node
+    bookmarksTree.innerHTML = '';
+
+    // Usually root has "Bookmarks Bar", "Other Bookmarks", etc.
+    if (root.children) {
+      root.children.forEach(child => {
+        const item = createTreeItem(child);
+        bookmarksTree.appendChild(item);
+      });
+    }
+  });
+}
+
+// Load Tab Groups (if supported)
+function loadTabGroups() {
+  if (chrome.tabGroups) {
+    chrome.tabGroups.query({}, (groups) => {
+      tabGroupsTree.innerHTML = '';
+
+      if (groups.length === 0) {
+        const empty = document.createElement('li');
+        empty.className = 'tree-item';
+        empty.innerHTML = '<div class="tree-item-content" style="opacity: 0.5; cursor: default;">No tab groups</div>';
+        tabGroupsTree.appendChild(empty);
+        return;
+      }
+
+      groups.forEach(group => {
+        const item = createTabGroupItem(group);
+        tabGroupsTree.appendChild(item);
+      });
+    });
+  } else {
+    tabGroupsTree.innerHTML = '<li class="tree-item"><div class="tree-item-content" style="opacity: 0.5;">Not supported</div></li>';
+  }
+}
+
+// Create a tree item for Bookmarks
+function createTreeItem(node, expanded = false) {
+  const li = document.createElement('li');
+  li.className = 'tree-item';
+
+  const content = document.createElement('div');
+  content.className = 'tree-item-content';
+
+  // Icon
+  const icon = document.createElement('span');
+  icon.className = 'tree-icon';
+  if (node.children) {
+    icon.textContent = '📁';
+  } else {
+    icon.textContent = '🔗';
+  }
+
+  // Toggle arrow for folders
+  if (node.children) {
+    const toggle = document.createElement('span');
+    toggle.className = 'tree-toggle';
+    if (expanded) toggle.classList.add('expanded');
+    toggle.textContent = '▶';
+    content.appendChild(toggle);
+
+    content.addEventListener('click', (e) => {
+      e.stopPropagation(); // Prevent bubbling
+      toggleFolder(li, node, toggle);
+      selectTreeItem(content, node);
+    });
+  } else {
+    // Leaf node (bookmark)
+    const spacer = document.createElement('span');
+    spacer.style.width = '16px';
+    spacer.style.display = 'inline-block';
+    content.appendChild(spacer);
+
+    content.addEventListener('click', () => {
+      window.location.href = node.url;
+    });
+  }
+
+  const label = document.createElement('span');
+  label.textContent = node.title || '(No Title)';
+
+  content.appendChild(icon);
+  content.appendChild(label);
+  li.appendChild(content);
+
+  // Container for children (initially empty unless expanded)
+  if (node.children) {
+    const ul = document.createElement('ul');
+    ul.className = 'tree-children';
+    if (expanded) {
+      ul.classList.add('expanded');
+      node.children.forEach(child => {
+        ul.appendChild(createTreeItem(child, false));
+      });
+    }
+    li.appendChild(ul);
+  }
+
+  return li;
+}
+
+// Toggle folder expansion
+function toggleFolder(li, node, toggle) {
+  const ul = li.querySelector('.tree-children');
+  if (!ul) return;
+
+  const isExpanded = ul.classList.toggle('expanded');
+  toggle.classList.toggle('expanded', isExpanded);
+
+  // Lazy load children if expanding and empty
+  if (isExpanded && ul.children.length === 0 && node.children) {
+    const fragment = document.createDocumentFragment();
+    node.children.forEach(child => {
+      fragment.appendChild(createTreeItem(child, false));
+    });
+    ul.appendChild(fragment);
+  }
+}
+
+// Create a tree item for Tab Groups
+function createTabGroupItem(group) {
+  const li = document.createElement('li');
+  li.className = 'tree-item';
+
+  const content = document.createElement('div');
+  content.className = 'tree-item-content';
+
+  const icon = document.createElement('span');
+  icon.className = 'tree-icon';
+  icon.textContent = '📑';
+  icon.style.color = group.color;
+
+  const label = document.createElement('span');
+  label.textContent = group.title || `Group ${group.id}`;
+
+  content.appendChild(icon);
+  content.appendChild(label);
+
+  content.addEventListener('click', () => {
+    selectTreeItem(content, { type: 'group', ...group });
+  });
+
+  li.appendChild(content);
+  return li;
+}
+
+// Handle selection of a tree item
+function selectTreeItem(element, data) {
+  // Remove active class from all items
+  document.querySelectorAll('.tree-item-content').forEach(el => el.classList.remove('active'));
+  element.classList.add('active');
+
+  // Update content area
+  contentTitle.textContent = data.title || data.name || 'Selected';
+  contentGrid.innerHTML = '';
+
+  if (data.type === 'group') {
+    // Render tabs in group
+    chrome.tabs.query({ groupId: data.id }, (tabs) => {
+      tabs.forEach(tab => {
+        contentGrid.appendChild(createContentCard(tab));
+      });
+    });
+  } else if (data.children) {
+    // Render bookmarks in folder
+    data.children.forEach(child => {
+      // Only show actual bookmarks, not subfolders (or maybe show folders too?)
+      // Let's show both
+      contentGrid.appendChild(createContentCard(child));
+    });
+  }
+}
+
+// Create a card for the content grid
+function createContentCard(item) {
+  const card = document.createElement('a');
+  card.className = 'content-card';
+
+  if (item.url) {
+    card.href = item.url;
+  } else {
+    // It's a folder
+    card.href = '#';
+    card.addEventListener('click', (e) => {
+      e.preventDefault();
+      // Find and click the corresponding tree item to expand it
+      // This is a bit complex, for now just do nothing or maybe drill down
+    });
+  }
+
+  const icon = document.createElement('div');
+  icon.className = 'card-icon';
+
+  if (item.children) {
+    icon.textContent = '📁';
+  } else {
+    const img = document.createElement('img');
+    img.src = getFaviconUrl(item.url || '');
+    img.onerror = () => {
+      img.style.display = 'none';
+      icon.textContent = '🌐';
+    };
+    icon.appendChild(img);
+  }
+
+  const title = document.createElement('div');
+  title.className = 'card-title';
+  title.textContent = item.title || item.name || '(No Title)';
+
+  const url = document.createElement('div');
+  url.className = 'card-url';
+  url.textContent = item.children ? `${item.children.length} items` : (item.url || '');
+
+  card.appendChild(icon);
+  card.appendChild(title);
+  card.appendChild(url);
+
+  return card;
+}

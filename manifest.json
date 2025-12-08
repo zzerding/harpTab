@@ -12,7 +12,8 @@
     "sessions",
     "notifications",
     "contextMenus",
-    "topSites"
+    "topSites",
+    "tabGroups"
   ],
   "host_permissions": [
     "https://api.openweathermap.org/*",
