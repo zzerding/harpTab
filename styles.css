@@ -827,7 +827,7 @@ body {
 
 /* Sidebar (Tree View) */
 .sidebar {
-  width: 300px;
+  width: 320px;
   flex-shrink: 0;
   background: rgba(30, 30, 50, 0.85);
   border-radius: 20px;
@@ -839,6 +839,7 @@ body {
   position: sticky;
   top: 40px;
   overflow-y: auto;
+  overflow-x: hidden;
   will-change: scroll-position;
 }
 
@@ -873,6 +874,16 @@ body {
   transition: background-color 0.15s ease, color 0.15s ease;
   color: rgba(255, 255, 255, 0.8);
   font-size: 14px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tree-item-content span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
 }
 
 .tree-item-content:hover {
@@ -942,8 +953,9 @@ body {
 
 .content-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+  padding-bottom: 20px;
 }
 
 .content-card {
@@ -1013,12 +1025,16 @@ body {
 .sidebar::-webkit-scrollbar-track,
 .content-area::-webkit-scrollbar-track {
   background: transparent;
+  border-radius: 20px;
+  margin: 9px 0;
 }
 
 .sidebar::-webkit-scrollbar-thumb,
 .content-area::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.2);
-  border-radius: 3px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
 /* ============================================================================

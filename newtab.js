@@ -1546,8 +1546,8 @@ function createContentCard(item) {
     card.href = '#';
     card.addEventListener('click', (e) => {
       e.preventDefault();
-      // Find and click the corresponding tree item to expand it
-      // This is a bit complex, for now just do nothing or maybe drill down
+      // Navigate to this folder
+      navigateToFolder(item);
     });
   }
 
@@ -1579,4 +1579,44 @@ function createContentCard(item) {
   card.appendChild(url);
 
   return card;
+}
+
+// Navigate to a folder: expand in sidebar and show contents
+function navigateToFolder(folderNode) {
+  // Find the corresponding tree item in the sidebar
+  const treeItem = findTreeItemByNode(folderNode);
+
+  if (treeItem) {
+    const content = treeItem.querySelector('.tree-item-content');
+    const toggle = content.querySelector('.tree-toggle');
+
+    // Expand the folder if not already expanded
+    const childrenContainer = treeItem.querySelector('.tree-children');
+    if (childrenContainer && !childrenContainer.classList.contains('expanded')) {
+      toggleFolder(treeItem, folderNode, toggle);
+    }
+
+    // Select and display the folder contents
+    selectTreeItem(content, folderNode);
+
+    // Scroll the tree item into view
+    content.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+// Find a tree item by matching the bookmark node
+function findTreeItemByNode(targetNode) {
+  const allTreeItems = document.querySelectorAll('.tree-item');
+
+  for (const item of allTreeItems) {
+    const content = item.querySelector('.tree-item-content');
+    const label = content.querySelector('span:last-child');
+
+    // Match by title (simple approach)
+    if (label && label.textContent === (targetNode.title || '(No Title)')) {
+      return item;
+    }
+  }
+
+  return null;
 }
