@@ -2,202 +2,212 @@
 
 <div align="center">
 
-**一个功能强大的 Chrome 新标签页扩展**
+**A Powerful Chrome New Tab Extension**
 
-集成书签管理、智能搜索、实用小组件和高级标签页管理功能
+Integrated bookmark management, intelligent search, useful widgets, and advanced tab management features
 
-[安装](#安装) • [功能特性](#功能特性) • [使用指南](#使用指南) • [开发文档](#开发)
+[中文文档](./readme_zh.md) • [Installation](#installation) • [Features](#features) • [Usage Guide](#usage-guide) • [Development](#development)
 
 </div>
 
 ---
 
-## 📋 目录
+## 📸 Screenshots
 
-- [功能特性](#功能特性)
-- [安装](#安装)
-- [使用指南](#使用指南)
-- [权限说明](#权限说明)
-- [开发](#开发)
-- [常见问题](#常见问题)
-- [版本历史](#版本历史)
+![Main Interface](./docs/imgs/screencapture-1.jpg)
+*Main interface with bookmarks, search, and widgets*
+
+![Tab Groups Management](./docs/imgs/screencapture-2.jpg)
+*Advanced tab groups and bookmark tree view*
 
 ---
 
-## ✨ 功能特性
+## 📋 Table of Contents
 
-### 🔖 书签管理
+- [Features](#features)
+- [Installation](#installation)
+- [Usage Guide](#usage-guide)
+- [Permissions](#permissions)
+- [Development](#development)
+- [FAQ](#faq)
+- [Version History](#version-history)
 
-#### Top Sites (常用网站)
-- **自动收集**: 自动显示最常访问的 10 个网站
-- **自定义名称**: 可为常用网站设置自定义显示名称
-- **快速访问**: 一键打开常用网站
-- **编辑和删除**: 支持编辑名称和删除不需要的网站
+---
 
-#### Custom Bookmarks (自定义书签)
-- **手动添加**: 最多添加 10 个自定义书签
-- **完全控制**: 自定义名称和 URL
-- **拖拽排序**: 支持拖拽重新排序(即将推出)
-- **Favicon 显示**: 自动获取网站图标
+## ✨ Features
 
-#### 书签树视图
-- **滚动查看**: 向下滚动查看完整的 Chrome 书签树
-- **文件夹展开**: 点击文件夹展开/收起子书签
-- **快速导航**: 点击书签直接跳转
+### 🔖 Bookmark Management
 
-### 🔍 智能搜索
+#### Top Sites
+- **Auto Collection**: Automatically displays your 10 most visited websites
+- **Custom Names**: Set custom display names for top sites
+- **Quick Access**: One-click access to your favorite sites
+- **Edit & Delete**: Edit names and remove unwanted sites
 
-- **多源建议**: 从书签、历史记录和打开的标签页获取搜索建议
-- **智能排序**: 根据访问频率和相关性智能排序
-- **键盘导航**: 使用 ↑/↓ 键选择,Tab 键自动补全
-- **自定义搜索引擎**: 
-  - 添加无限个自定义搜索引擎
-  - 使用关键词快速搜索(如 `yt 教程` 搜索 YouTube)
-  - 预设 Google、Bing、DuckDuckGo
-- **URL 直达**: 输入包含 `.` 的内容直接访问网站
+#### Custom Bookmarks
+- **Manual Addition**: Add up to 10 custom bookmarks
+- **Full Control**: Customize names and URLs
+- **Drag to Reorder**: Support for drag-and-drop reordering (coming soon)
+- **Favicon Display**: Automatically fetches website icons
 
-### 📑 标签页组管理
+#### Bookmark Tree View
+- **Scroll to View**: Scroll down to see your complete Chrome bookmark tree
+- **Folder Expansion**: Click folders to expand/collapse sub-bookmarks
+- **Quick Navigation**: Click bookmarks to navigate directly
 
-> **新功能!** 完整的标签页组持久化和管理系统
+### 🔍 Intelligent Search
 
-#### 活动标签页组
-- **实时显示**: 查看所有当前打开的标签页组
-- **保存功能**: 一键保存标签页组以便后续恢复
-- **颜色标识**: 显示标签页组的颜色标记
-- **快速预览**: 点击查看组内所有标签页
+- **Multi-Source Suggestions**: Get search suggestions from bookmarks, history, and open tabs
+- **Smart Sorting**: Intelligently sorted by visit frequency and relevance
+- **Keyboard Navigation**: Use ↑/↓ to select, Tab to autocomplete
+- **Custom Search Engines**: 
+  - Add unlimited custom search engines
+  - Quick search with keywords (e.g., `yt tutorial` to search YouTube)
+  - Pre-configured Google, Bing, DuckDuckGo
+- **Direct URL Access**: Enter content with `.` to visit websites directly
 
-#### 已保存标签页组
-- **持久化存储**: 保存的标签页组跨设备同步
-- **一键恢复**: 快速恢复整个标签页组
-- **管理操作**: 
-  - 💾 保存活动标签页组
-  - ↻ 恢复已保存的标签页组
-  - × 删除不需要的已保存组
-- **详细信息**: 显示保存时间和标签页数量
+### 📑 Tab Groups Management
 
-### 🎛️ 高级标签页管理
+> **New Feature!** Complete tab group persistence and management system
 
-#### 🛌 标签页休眠
-- **自动内存管理**: 自动休眠闲置标签页以释放内存和 CPU
-- **可配置超时**: 自定义闲置时间(默认 30 分钟)
-- **即时恢复**: 点击休眠标签页立即恢复
-- **排除列表**: 防止特定网站被休眠
-- **视觉指示**: 休眠标签页显示占位符页面
+#### Active Tab Groups
+- **Real-time Display**: View all currently open tab groups
+- **Save Function**: One-click save tab groups for later restoration
+- **Color Indicators**: Display tab group color markers
+- **Quick Preview**: Click to view all tabs in a group
 
-#### 🔍 重复标签页检测
-- **自动检测**: 浏览时自动查找并关闭重复标签页
-- **手动扫描**: "查找重复" 按钮扫描所有打开的标签页
-- **智能处理**: 聚焦现有标签页而不是打开重复页面
-- **保护固定标签页**: 永不关闭固定标签页
+#### Saved Tab Groups
+- **Persistent Storage**: Saved tab groups sync across devices
+- **One-Click Restore**: Quickly restore entire tab groups
+- **Management Operations**: 
+  - 💾 Save active tab groups
+  - ↻ Restore saved tab groups
+  - × Delete unwanted saved groups
+- **Detailed Info**: Display save time and tab count
 
-#### 📊 标签页限制
-- **强制限制**: 设置最大标签页数量(5-100)
-- **自动休眠最旧**: 达到限制时休眠最少使用的标签页
-- **排除固定标签页**: 固定标签页不计入限制
-- **防止标签页泛滥**: 阻止标签页失控增长
+### 🎛️ Advanced Tab Management
 
-#### ⏰ 自动关闭闲置标签页
-- **可配置超时**: 主标签页和次要标签页不同设置
-- **主标签页**: 10 分钟不活动后关闭(可配置 1-60 分钟)
-- **次要标签页**: 1 分钟不活动后关闭(可配置 1-60 分钟)
-- **智能跟踪**: 区分活动和后台标签页
-- **尊重固定标签页**: 永不自动关闭固定标签页
+#### 🛌 Tab Suspension
+- **Auto Memory Management**: Automatically suspend idle tabs to free memory and CPU
+- **Configurable Timeout**: Customize idle time (default 30 minutes)
+- **Instant Restore**: Click suspended tabs to restore immediately
+- **Exclusion List**: Prevent specific sites from being suspended
+- **Visual Indicator**: Suspended tabs show placeholder pages
 
-#### ⚡ 一键操作
-- **重新打开最后关闭**: 立即恢复最近关闭的标签页
-- **休眠重型标签页**: 查找并休眠占用大量内存的标签页
-- **查找重复**: 扫描并关闭重复 URL
-- **标签页统计**: 实时显示总标签页和休眠标签页数量
+#### 🔍 Duplicate Tab Detection
+- **Auto Detection**: Automatically find and close duplicate tabs while browsing
+- **Manual Scan**: "Find Duplicates" button to scan all open tabs
+- **Smart Handling**: Focus existing tabs instead of opening duplicates
+- **Protect Pinned Tabs**: Never close pinned tabs
 
-### 🧩 实用小组件
+#### 📊 Tab Limit
+- **Enforce Limits**: Set maximum tab count (5-100)
+- **Auto Suspend Oldest**: Suspend least-used tabs when limit is reached
+- **Exclude Pinned Tabs**: Pinned tabs don't count toward limit
+- **Prevent Tab Sprawl**: Stop tabs from growing out of control
 
-#### ⏰ 时钟
-- 实时显示当前时间
-- 24 小时格式
+#### ⏰ Auto-Close Idle Tabs
+- **Configurable Timeout**: Different settings for primary and secondary tabs
+- **Primary Tabs**: Close after 10 minutes of inactivity (configurable 1-60 minutes)
+- **Secondary Tabs**: Close after 1 minute of inactivity (configurable 1-60 minutes)
+- **Smart Tracking**: Distinguish between active and background tabs
+- **Respect Pinned Tabs**: Never auto-close pinned tabs
 
-#### ✅ 待办事项
-- 添加和管理待办事项
-- 点击标记完成/未完成
-- 点击删除按钮删除待办事项
-- 跨设备同步
+#### ⚡ One-Click Operations
+- **Reopen Last Closed**: Immediately restore recently closed tabs
+- **Suspend Heavy Tabs**: Find and suspend memory-intensive tabs
+- **Find Duplicates**: Scan and close duplicate URLs
+- **Tab Statistics**: Real-time display of total and suspended tab counts
 
-#### 📝 笔记
-- 快速记事本
-- 2 秒后自动保存
-- 跨设备同步
+### 🧩 Useful Widgets
 
-#### 🌤️ 天气
-- 实时天气信息
-- 显示温度、天气状况和图标
-- 每 30 分钟自动更新
-- 可自定义城市
+#### ⏰ Clock
+- Real-time current time display
+- 24-hour format
 
-### 🎨 个性化
+#### ✅ To-Do List
+- Add and manage to-do items
+- Click to mark complete/incomplete
+- Click delete button to remove items
+- Cross-device sync
 
-- **自定义壁纸**: 上传自己的背景图片
-- **小组件开关**: 显示/隐藏各个小组件
-- **搜索引擎选择**: Google、Bing 或 DuckDuckGo
-- **自定义搜索引擎**: 添加任意数量的自定义搜索引擎
+#### 📝 Notes
+- Quick notepad
+- Auto-save after 2 seconds
+- Cross-device sync
 
-### ☁️ 数据同步
+#### 🌤️ Weather
+- Real-time weather information
+- Display temperature, conditions, and icons
+- Auto-update every 30 minutes
+- Customizable city
 
-- **跨设备同步** (通过 `chrome.storage.sync`):
-  - 自定义书签
-  - 常用网站自定义名称
-  - 已保存的标签页组
-  - 待办事项
-  - 笔记
-  - 所有设置
-  - 标签页管理设置
+### 🎨 Personalization
+
+- **Custom Wallpaper**: Upload your own background images
+- **Widget Toggles**: Show/hide individual widgets
+- **Search Engine Selection**: Google, Bing, or DuckDuckGo
+- **Custom Search Engines**: Add any number of custom search engines
+
+### ☁️ Data Sync
+
+- **Cross-Device Sync** (via `chrome.storage.sync`):
+  - Custom bookmarks
+  - Top sites custom names
+  - Saved tab groups
+  - To-do items
+  - Notes
+  - All settings
+  - Tab management settings
   
-- **本地存储** (通过 `chrome.storage.local`):
-  - 壁纸图片
-  - 天气缓存
-  - 休眠标签页 URL
+- **Local Storage** (via `chrome.storage.local`):
+  - Wallpaper images
+  - Weather cache
+  - Suspended tab URLs
 
 ---
 
-## 📦 安装
+## 📦 Installation
 
-### 开发者模式安装
+### Developer Mode Installation
 
-1. **下载扩展**:
+1. **Download Extension**:
    ```bash
    git clone <repository-url>
    cd chrome-newtab
    ```
 
-2. **加载到 Chrome**:
-   - 打开 Chrome 浏览器
-   - 访问 `chrome://extensions/`
-   - 开启右上角的 "开发者模式"
-   - 点击 "加载已解压的扩展程序"
-   - 选择 `chrome-newtab` 目录
+2. **Load into Chrome**:
+   - Open Chrome browser
+   - Visit `chrome://extensions/`
+   - Enable "Developer mode" in the top right
+   - Click "Load unpacked"
+   - Select the `chrome-newtab` directory
 
-3. **测试**:
-   - 打开新标签页 (Cmd+T / Ctrl+T)
-   - 应该看到自定义的新标签页
+3. **Test**:
+   - Open a new tab (Cmd+T / Ctrl+T)
+   - You should see the custom new tab page
 
 ---
 
-## 📖 使用指南
+## 📖 Usage Guide
 
-### ⚙️ 设置
+### ⚙️ Settings
 
-点击右上角的 ⚙️ 按钮打开设置面板:
+Click the ⚙️ button in the top right to open the settings panel:
 
-#### 壁纸设置
-- 上传自定义背景图片
-- 重置为默认渐变背景
+#### Wallpaper Settings
+- Upload custom background images
+- Reset to default gradient background
 
-#### 搜索引擎
-- 选择默认搜索引擎: Google / Bing / DuckDuckGo
-- 添加自定义搜索引擎:
-  - **名称**: 如 "YouTube"
-  - **关键词**: 如 "yt"
-  - **URL 模板**: 使用 `{query}` 占位符
+#### Search Engine
+- Select default search engine: Google / Bing / DuckDuckGo
+- Add custom search engines:
+  - **Name**: e.g., "YouTube"
+  - **Keyword**: e.g., "yt"
+  - **URL Template**: Use `{query}` placeholder
   
-  常用示例:
+  Common examples:
   ```
   YouTube: https://youtube.com/results?search_query={query}
   GitHub: https://github.com/search?q={query}
@@ -205,153 +215,153 @@
   Wikipedia: https://en.wikipedia.org/wiki/{query}
   ```
 
-#### 天气设置
-- 输入城市名称(如 "北京", "New York")
-- 清除天气缓存以强制刷新
+#### Weather Settings
+- Enter city name (e.g., "Beijing", "New York")
+- Clear weather cache to force refresh
 
-#### 小组件开关
-- 切换天气、待办事项、笔记小组件的显示/隐藏
+#### Widget Toggles
+- Toggle display of weather, to-do, and notes widgets
 
-#### 标签页管理设置
-- **标签页休眠**: 启用/禁用自动休眠,设置超时时间(1-120 分钟)
-- **重复检测**: 启用/禁用自动重复标签页检测
-- **标签页限制**: 启用标签页限制并设置最大数量(5-100)
-- **自动关闭**: 启用闲置标签页关闭,分别设置主/次要标签页超时
+#### Tab Management Settings
+- **Tab Suspension**: Enable/disable auto-suspend, set timeout (1-120 minutes)
+- **Duplicate Detection**: Enable/disable auto duplicate tab detection
+- **Tab Limit**: Enable tab limit and set maximum count (5-100)
+- **Auto-Close**: Enable idle tab closing, set separate timeouts for primary/secondary tabs
 
-### 📚 书签使用
+### 📚 Bookmark Usage
 
-#### Top Sites (常用网站)
-- 自动显示最常访问的 10 个网站
-- 点击 ✎ 编辑按钮自定义显示名称
-- 点击 × 删除按钮隐藏不需要的网站
-- 点击书签直接访问
+#### Top Sites
+- Automatically displays your 10 most visited websites
+- Click ✎ edit button to customize display names
+- Click × delete button to hide unwanted sites
+- Click bookmarks to visit directly
 
-#### Custom Bookmarks (自定义书签)
-- 点击 "+ Add Bookmark" 添加新书签
-- 输入名称和 URL
-- 点击 ✎ 编辑书签信息
-- 点击 × 删除书签
+#### Custom Bookmarks
+- Click "+ Add Bookmark" to add new bookmarks
+- Enter name and URL
+- Click ✎ to edit bookmark info
+- Click × to delete bookmarks
 
-#### 书签树(滚动查看)
-- 向下滚动页面查看完整的 Chrome 书签树
-- 点击文件夹展开/收起
-- 点击书签直接跳转
+#### Bookmark Tree (Scroll to View)
+- Scroll down the page to see your complete Chrome bookmark tree
+- Click folders to expand/collapse
+- Click bookmarks to navigate directly
 
-### 📑 标签页组管理
+### 📑 Tab Groups Management
 
-#### 查看标签页组
-- 向下滚动到第二屏查看侧边栏
-- **Tab Groups** 区域显示所有标签页组
-- 分为 "Active"(活动) 和 "Saved"(已保存) 两个部分
+#### View Tab Groups
+- Scroll down to the second screen to see the sidebar
+- **Tab Groups** area displays all tab groups
+- Divided into "Active" and "Saved" sections
 
-#### 保存标签页组
-1. 在 "Active" 部分找到要保存的标签页组
-2. 点击 💾 保存按钮
-3. 标签页组将出现在 "Saved" 部分
+#### Save Tab Groups
+1. Find the tab group you want to save in the "Active" section
+2. Click the 💾 save button
+3. The tab group will appear in the "Saved" section
 
-#### 恢复标签页组
-1. 在 "Saved" 部分找到要恢复的标签页组
-2. 点击 ↻ 恢复按钮
-3. 所有标签页将在新的标签页组中打开
+#### Restore Tab Groups
+1. Find the tab group you want to restore in the "Saved" section
+2. Click the ↻ restore button
+3. All tabs will open in a new tab group
 
-#### 删除已保存的标签页组
-1. 在 "Saved" 部分找到要删除的标签页组
-2. 点击 × 删除按钮
-3. 确认删除
+#### Delete Saved Tab Groups
+1. Find the tab group you want to delete in the "Saved" section
+2. Click the × delete button
+3. Confirm deletion
 
-#### 查看标签页组内容
-- 点击任意标签页组名称
-- 右侧内容区域将显示该组内的所有标签页
-- 点击标签页卡片可直接跳转
+#### View Tab Group Contents
+- Click any tab group name
+- The content area on the right will display all tabs in that group
+- Click tab cards to navigate directly
 
-### 🔍 搜索使用
+### 🔍 Search Usage
 
-#### 基本搜索
-- 在搜索框输入内容并按 Enter
-- URL(包含 `.`)将直接访问
-- 其他内容使用默认搜索引擎搜索
+#### Basic Search
+- Enter content in the search box and press Enter
+- URLs (containing `.`) will be visited directly
+- Other content uses the default search engine
 
-#### 智能建议
-- 输入 1+ 字符自动显示建议
-- 建议来源:
-  - ★ 书签
-  - 🕐 浏览历史(最近 90 天)
-  - 📑 打开的标签页
-- 使用 ↑/↓ 键导航
-- 按 Tab 键自动补全
-- 按 Enter 选择
-- 按 Esc 关闭建议
+#### Smart Suggestions
+- Enter 1+ characters to automatically show suggestions
+- Suggestion sources:
+  - ★ Bookmarks
+  - 🕐 Browsing history (last 90 days)
+  - 📑 Open tabs
+- Use ↑/↓ to navigate
+- Press Tab to autocomplete
+- Press Enter to select
+- Press Esc to close suggestions
 
-#### 自定义搜索引擎
-- 格式: `关键词 搜索内容`
-- 示例: `yt javascript 教程` → 在 YouTube 搜索
-- 示例: `gh react` → 在 GitHub 搜索
+#### Custom Search Engines
+- Format: `keyword search content`
+- Example: `yt javascript tutorial` → Search on YouTube
+- Example: `gh react` → Search on GitHub
 
-### 🎛️ 标签页管理小组件
+### 🎛️ Tab Management Widget
 
-位于主页面的小组件区域:
+Located in the main page widget area:
 
-- **标签页统计**: 显示总标签页数和休眠标签页数(每 5 秒更新)
-- **查找重复**: 扫描并关闭重复标签页
-- **休眠重型**: 休眠所有闲置 5 分钟以上的标签页
-- **重新打开**: 恢复最近关闭的标签页
-
----
-
-## 🔐 权限说明
-
-此扩展需要以下权限:
-
-| 权限 | 用途 |
-|------|------|
-| `storage` | 保存书签、待办事项、笔记、设置 |
-| `bookmarks` | 导入 Chrome 书签,显示书签树 |
-| `tabs` | 标签页管理功能(休眠、去重、限制) |
-| `tabGroups` | 标签页组管理和持久化 |
-| `history` | 查找常访问网站,搜索建议 |
-| `topSites` | 获取最常访问的网站 |
-| `alarms` | 定时自动刷新和周期性检查 |
-| `sessions` | 恢复最近关闭的标签页 |
-| `notifications` | 标签页提醒通知 |
-| `contextMenus` | 右键菜单功能 |
+- **Tab Statistics**: Display total tabs and suspended tabs (updates every 5 seconds)
+- **Find Duplicates**: Scan and close duplicate tabs
+- **Suspend Heavy**: Suspend all tabs idle for 5+ minutes
+- **Reopen**: Restore recently closed tabs
 
 ---
 
-## 🌤️ 天气 API
+## 🔐 Permissions
 
-使用 OpenWeatherMap API 获取天气数据:
+This extension requires the following permissions:
 
-- **免费额度**: 60 次/分钟, 1,000,000 次/月
-- **智能缓存**:
-  - 成功数据缓存 **60 分钟**
-  - 失败请求(429 错误)缓存 **2 小时**
-  - 防止过度 API 调用
-
-### 获取自己的 API 密钥
-
-1. 访问 https://openweathermap.org/api 注册
-2. 在 `newtab.js` 中替换 `WEATHER_API_KEY`(约第 592 行)
-3. 内置的演示密钥请求有限,可能被限流
-
-> **注意**: 如果看到 "Weather API rate limit exceeded",扩展将自动停止 2 小时以防止浪费请求。建议获取自己的免费 API 密钥。
+| Permission | Purpose |
+|------------|---------|
+| `storage` | Save bookmarks, to-dos, notes, settings |
+| `bookmarks` | Import Chrome bookmarks, display bookmark tree |
+| `tabs` | Tab management features (suspend, dedupe, limit) |
+| `tabGroups` | Tab group management and persistence |
+| `history` | Find frequently visited sites, search suggestions |
+| `topSites` | Get most visited websites |
+| `alarms` | Scheduled auto-refresh and periodic checks |
+| `sessions` | Restore recently closed tabs |
+| `notifications` | Tab reminder notifications |
+| `contextMenus` | Right-click menu features |
 
 ---
 
-## 🛠️ 开发
+## 🌤️ Weather API
 
-### 文件结构
+Uses OpenWeatherMap API to fetch weather data:
+
+- **Free Quota**: 60 calls/minute, 1,000,000 calls/month
+- **Smart Caching**:
+  - Successful data cached for **60 minutes**
+  - Failed requests (429 errors) cached for **2 hours**
+  - Prevents excessive API calls
+
+### Get Your Own API Key
+
+1. Visit https://openweathermap.org/api to register
+2. Replace `WEATHER_API_KEY` in `newtab.js` (around line 592)
+3. Built-in demo key has limited requests and may be rate-limited
+
+> **Note**: If you see "Weather API rate limit exceeded", the extension will automatically stop for 2 hours to prevent wasting requests. It's recommended to get your own free API key.
+
+---
+
+## 🛠️ Development
+
+### File Structure
 
 ```
 chrome-newtab/
-├── manifest.json    # 扩展配置和权限
-├── background.js    # 后台 Service Worker,处理标签页管理
-├── newtab.html      # 主新标签页 HTML
-├── newtab.js        # 新标签页功能逻辑
-├── styles.css       # 所有样式
-└── README.md        # 本文件
+├── manifest.json    # Extension configuration and permissions
+├── background.js    # Background Service Worker, handles tab management
+├── newtab.html      # Main new tab page HTML
+├── newtab.js        # New tab page functionality logic
+├── styles.css       # All styles
+└── README.md        # This file
 ```
 
-### 架构设计
+### Architecture Design
 
 ```mermaid
 graph TB
@@ -365,129 +375,129 @@ graph TB
     D -->|Store| I[Large Local Data]
 ```
 
-- **新标签页**: HTML/CSS/JS 界面,处理书签、搜索、小组件
-- **后台 Worker**: Service Worker 处理标签页管理、定时任务、通知
-- **通信机制**: 新标签页和后台 Worker 之间的消息传递
-- **存储**:
-  - `chrome.storage.sync`: 设置、书签、标签页组(跨设备同步)
-  - `chrome.storage.local`: 壁纸、缓存(本地存储)
+- **New Tab Page**: HTML/CSS/JS interface, handles bookmarks, search, widgets
+- **Background Worker**: Service Worker handles tab management, scheduled tasks, notifications
+- **Communication**: Message passing between new tab page and background worker
+- **Storage**:
+  - `chrome.storage.sync`: Settings, bookmarks, tab groups (cross-device sync)
+  - `chrome.storage.local`: Wallpapers, cache (local storage)
 
-### 技术栈
+### Tech Stack
 
-- **纯 JavaScript**: 无框架、无库
+- **Pure JavaScript**: No frameworks, no libraries
 - **Chrome Extension APIs**: Manifest V3
-- **存储**: `chrome.storage.sync` & `chrome.storage.local`
-- **标签页管理**: `chrome.tabs`, `chrome.tabGroups`, `chrome.alarms`, `chrome.sessions`
-- **UI 设计**: Glassmorphism(毛玻璃效果)
-- **外部 API**: OpenWeatherMap
+- **Storage**: `chrome.storage.sync` & `chrome.storage.local`
+- **Tab Management**: `chrome.tabs`, `chrome.tabGroups`, `chrome.alarms`, `chrome.sessions`
+- **UI Design**: Glassmorphism
+- **External API**: OpenWeatherMap
 
-### 无构建流程
+### No Build Process
 
-此扩展使用纯 HTML/CSS/JS,无需 webpack、框架或编译。
+This extension uses pure HTML/CSS/JS, no webpack, frameworks, or compilation needed.
 
-**修改代码**:
-1. 编辑文件
-2. 访问 `chrome://extensions/`
-3. 点击扩展卡片上的刷新图标
-4. 打开新标签页查看更改
-
----
-
-## ❓ 常见问题
-
-### 书签导入不工作
-- 确保在 `chrome://extensions/` 重新加载了扩展
-- 检查书签权限已授予
-- 扩展仅从 "书签栏" 导入,不包括所有书签
-
-### 标签页休眠不工作
-- 检查设置中是否启用了标签页休眠
-- 固定标签页和活动标签页永不休眠
-- Chrome 系统页面(chrome://)无法休眠
-- 等待配置的闲置超时时间(默认 30 分钟)
-
-### 标签页管理小组件显示 0 个标签页
-- 后台 Worker 可能需要片刻初始化
-- 刷新新标签页
-- 检查浏览器控制台是否有错误
-
-### 天气不加载
-- 检查网络连接
-- 演示 API 密钥请求有限 - 在 https://openweathermap.org/api 获取自己的密钥
-- 检查浏览器控制台的 API 错误
-
-### 标签页组不显示
-- 确保使用的是支持标签页组的 Chrome 版本(89+)
-- 检查 `tabGroups` 权限已授予
-- 刷新新标签页
+**To modify code**:
+1. Edit files
+2. Visit `chrome://extensions/`
+3. Click the refresh icon on the extension card
+4. Open a new tab to see changes
 
 ---
 
-## 📅 版本历史
+## ❓ FAQ
 
-### v0.3.1 (当前)
-- ✨ **新增标签页组持久化功能**
-  - 保存和恢复标签页组
-  - 跨设备同步已保存的标签页组
-  - 活动和已保存标签页组的树视图
-  - 一键保存、恢复、删除操作
-- 📚 **改进书签管理**
-  - Top Sites 和 Custom Bookmarks 分离显示
-  - 为常用网站添加自定义名称
-  - 改进编辑和删除功能
-- 🎨 **UI 优化**
-  - 第二屏侧边栏显示标签页组和书签树
-  - 改进的内容网格视图
-  - 更好的视觉层次结构
+### Bookmark import not working
+- Ensure you've reloaded the extension at `chrome://extensions/`
+- Check that bookmark permissions are granted
+- Extension only imports from "Bookmarks Bar", not all bookmarks
+
+### Tab suspension not working
+- Check if tab suspension is enabled in settings
+- Pinned tabs and active tabs never suspend
+- Chrome system pages (chrome://) cannot be suspended
+- Wait for the configured idle timeout (default 30 minutes)
+
+### Tab management widget shows 0 tabs
+- Background worker may need a moment to initialize
+- Refresh the new tab page
+- Check browser console for errors
+
+### Weather not loading
+- Check network connection
+- Demo API key has limited requests - get your own at https://openweathermap.org/api
+- Check browser console for API errors
+
+### Tab groups not showing
+- Ensure you're using a Chrome version that supports tab groups (89+)
+- Check that `tabGroups` permission is granted
+- Refresh the new tab page
+
+---
+
+## 📅 Version History
+
+### v0.3.1 (Current)
+- ✨ **Added Tab Group Persistence**
+  - Save and restore tab groups
+  - Cross-device sync for saved tab groups
+  - Tree view for active and saved tab groups
+  - One-click save, restore, delete operations
+- 📚 **Improved Bookmark Management**
+  - Separate display for Top Sites and Custom Bookmarks
+  - Custom names for top sites
+  - Improved edit and delete functionality
+- 🎨 **UI Optimization**
+  - Second screen sidebar for tab groups and bookmark tree
+  - Improved content grid view
+  - Better visual hierarchy
 
 ### v0.3.0
-- ✨ 添加全面的 TabBro 标签页管理功能
-- 🛌 可配置闲置超时的标签页休眠
-- 🔍 自动关闭的重复标签页检测器
-- 📊 防止标签页过载的标签页限制器
-- ⏰ 主/次要标签页分别超时的自动关闭
-- 🔄 特定 URL 的自动刷新
-- ⚡ 一键操作: 重新打开、休眠重型、查找重复
-- 📌 带自动关闭保护的固定/取消固定标签页
-- 🎛️ 带实时统计的标签页管理小组件
-- 🗑️ 移除计时器和快速链接小组件
-- 📦 添加后台 Service Worker 架构
+- ✨ Added comprehensive TabBro tab management features
+- 🛌 Tab suspension with configurable idle timeout
+- 🔍 Duplicate tab detector with auto-close
+- 📊 Tab limiter to prevent tab overload
+- ⏰ Auto-close with separate timeouts for primary/secondary tabs
+- 🔄 Auto-refresh for specific URLs
+- ⚡ One-click operations: reopen, suspend heavy, find duplicates
+- 📌 Pin/unpin tabs with auto-close protection
+- 🎛️ Tab management widget with real-time stats
+- 🗑️ Removed timer and quick links widgets
+- 📦 Added background Service Worker architecture
 
 ### v0.2.0
-- ✨ 添加导入 Chrome 书签功能
-- 📝 添加自动保存的笔记小组件
-- ⏱️ 添加计时器/番茄钟小组件
-- 🔗 添加快速链接小组件
-- 🐛 修复书签导入权限错误
+- ✨ Added Chrome bookmark import feature
+- 📝 Added auto-save notes widget
+- ⏱️ Added timer/pomodoro widget
+- 🔗 Added quick links widget
+- 🐛 Fixed bookmark import permission errors
 
 ### v0.1.0
-- 🎉 初始版本
-- 📚 自定义书签网格
-- 🔍 多搜索引擎支持
-- 🕐 实时时钟
-- ✅ 待办事项小组件
-- 🌤️ 天气小组件
-- 🖼️ 自定义壁纸
+- 🎉 Initial release
+- 📚 Custom bookmark grid
+- 🔍 Multi-search engine support
+- 🕐 Real-time clock
+- ✅ To-do widget
+- 🌤️ Weather widget
+- 🖼️ Custom wallpaper
 
 ---
 
-## 🙏 致谢
+## 🙏 Acknowledgments
 
-- 天气数据: [OpenWeatherMap](https://openweathermap.org/)
-- 灵感来源: Infinity Pro 和 TabBro 扩展
-- 使用纯 JavaScript 和 Chrome Extension APIs 构建
+- Weather data: [OpenWeatherMap](https://openweathermap.org/)
+- Inspiration: Infinity Pro and TabBro extensions
+- Built with pure JavaScript and Chrome Extension APIs
 
 ---
 
-## 📄 许可证
+## 📄 License
 
-本项目开源,可用于个人和教育用途。
+This project is open source and available for personal and educational use.
 
 ---
 
 <div align="center">
 
-**[⬆ 返回顶部](#harp-tab)**
+**[⬆ Back to Top](#harp-tab)**
 
 Made with ❤️ using Vanilla JavaScript
 
