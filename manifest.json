@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Harp Tab",
-  "version": "3.0.0",
+  "version": "0.3.1",
   "description": "Custom new tab page with bookmarks, search, widgets, and advanced tab management",
   "permissions": [
     "storage",
