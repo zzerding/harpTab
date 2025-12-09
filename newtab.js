@@ -1357,7 +1357,7 @@ function initScrollIndicator() {
 }
 
 
-// Load Bookmarks Tree
+// Load Bookmarks Tree (Lazy Loading)
 function loadBookmarksTree() {
   chrome.bookmarks.getTree((tree) => {
     const root = tree[0]; // Root node
@@ -1366,35 +1366,134 @@ function loadBookmarksTree() {
     // Usually root has "Bookmarks Bar", "Other Bookmarks", etc.
     if (root.children) {
       root.children.forEach(child => {
-        const item = createTreeItem(child);
+        // Only create top-level items, don't recurse yet
+        const item = createTreeItem(child, false);
         bookmarksTree.appendChild(item);
       });
     }
   });
 }
 
-// Load Tab Groups (if supported)
-function loadTabGroups() {
-  if (chrome.tabGroups) {
-    chrome.tabGroups.query({}, (groups) => {
-      tabGroupsTree.innerHTML = '';
+// ============================================================================
+// TAB GROUPS STORAGE
+// ============================================================================
+let savedTabGroups = [];
 
-      if (groups.length === 0) {
-        const empty = document.createElement('li');
-        empty.className = 'tree-item';
-        empty.innerHTML = '<div class="tree-item-content" style="opacity: 0.5; cursor: default;">No tab groups</div>';
-        tabGroupsTree.appendChild(empty);
-        return;
-      }
+// Load saved tab groups from storage
+async function loadSavedTabGroups() {
+  return new Promise((resolve) => {
+    chrome.storage.sync.get(['savedTabGroups'], (result) => {
+      savedTabGroups = result.savedTabGroups || [];
+      resolve(savedTabGroups);
+    });
+  });
+}
 
-      groups.forEach(group => {
-        const item = createTabGroupItem(group);
+// Save a tab group to storage
+async function saveTabGroup(group) {
+  // Get all tabs in this group
+  const tabs = await new Promise((resolve) => {
+    chrome.tabs.query({ groupId: group.id }, (tabs) => resolve(tabs));
+  });
+
+  const savedGroup = {
+    id: `saved_${Date.now()}`,
+    name: group.title || `Group ${group.id}`,
+    color: group.color,
+    savedAt: Date.now(),
+    tabs: tabs.map(tab => ({
+      title: tab.title,
+      url: tab.url,
+      favIconUrl: tab.favIconUrl
+    }))
+  };
+
+  savedTabGroups.push(savedGroup);
+  await chrome.storage.sync.set({ savedTabGroups });
+
+  // Reload the tree to show the new saved group
+  loadTabGroups();
+}
+
+// Delete a saved tab group
+async function deleteSavedTabGroup(id) {
+  savedTabGroups = savedTabGroups.filter(g => g.id !== id);
+  await chrome.storage.sync.set({ savedTabGroups });
+  loadTabGroups();
+}
+
+// Restore a saved tab group
+async function restoreTabGroup(savedGroup) {
+  // Create a new tab group
+  const firstTab = await chrome.tabs.create({ url: savedGroup.tabs[0].url, active: false });
+  const groupId = await chrome.tabs.group({ tabIds: [firstTab.id] });
+
+  // Update group properties
+  await chrome.tabGroups.update(groupId, {
+    title: savedGroup.name,
+    color: savedGroup.color
+  });
+
+  // Create remaining tabs
+  for (let i = 1; i < savedGroup.tabs.length; i++) {
+    const tab = await chrome.tabs.create({ url: savedGroup.tabs[i].url, active: false });
+    await chrome.tabs.group({ tabIds: [tab.id], groupId });
+  }
+
+  // Reload to show the new active group
+  loadTabGroups();
+}
+
+// Load Tab Groups (both active and saved)
+async function loadTabGroups() {
+  tabGroupsTree.innerHTML = '';
+
+  if (!chrome.tabGroups) {
+    tabGroupsTree.innerHTML = '<li class="tree-item"><div class="tree-item-content" style="opacity: 0.5;">Not supported</div></li>';
+    return;
+  }
+
+  // Load saved groups first
+  await loadSavedTabGroups();
+
+  // Get active groups
+  chrome.tabGroups.query({}, (activeGroups) => {
+    const hasContent = activeGroups.length > 0 || savedTabGroups.length > 0;
+
+    if (!hasContent) {
+      const empty = document.createElement('li');
+      empty.className = 'tree-item';
+      empty.innerHTML = '<div class="tree-item-content" style="opacity: 0.5; cursor: default;">No tab groups</div>';
+      tabGroupsTree.appendChild(empty);
+      return;
+    }
+
+    // Render active groups
+    if (activeGroups.length > 0) {
+      const activeHeader = document.createElement('li');
+      activeHeader.className = 'tree-section-header';
+      activeHeader.textContent = 'Active';
+      tabGroupsTree.appendChild(activeHeader);
+
+      activeGroups.forEach(group => {
+        const item = createTabGroupItem(group, 'active');
         tabGroupsTree.appendChild(item);
       });
-    });
-  } else {
-    tabGroupsTree.innerHTML = '<li class="tree-item"><div class="tree-item-content" style="opacity: 0.5;">Not supported</div></li>';
-  }
+    }
+
+    // Render saved groups
+    if (savedTabGroups.length > 0) {
+      const savedHeader = document.createElement('li');
+      savedHeader.className = 'tree-section-header';
+      savedHeader.textContent = 'Saved';
+      tabGroupsTree.appendChild(savedHeader);
+
+      savedTabGroups.forEach(group => {
+        const item = createTabGroupItem(group, 'saved');
+        tabGroupsTree.appendChild(item);
+      });
+    }
+  });
 }
 
 // Create a tree item for Bookmarks
@@ -1481,7 +1580,7 @@ function toggleFolder(li, node, toggle) {
 }
 
 // Create a tree item for Tab Groups
-function createTabGroupItem(group) {
+function createTabGroupItem(group, type = 'active') {
   const li = document.createElement('li');
   li.className = 'tree-item';
 
@@ -1490,19 +1589,77 @@ function createTabGroupItem(group) {
 
   const icon = document.createElement('span');
   icon.className = 'tree-icon';
-  icon.textContent = '📑';
-  icon.style.color = group.color;
+
+  if (type === 'active') {
+    icon.textContent = '📑';
+    icon.style.color = group.color;
+  } else {
+    icon.textContent = '💾';
+    icon.style.color = 'rgba(255, 255, 255, 0.6)';
+  }
 
   const label = document.createElement('span');
-  label.textContent = group.title || `Group ${group.id}`;
+  if (type === 'active') {
+    label.textContent = group.title || `Group ${group.id}`;
+  } else {
+    label.textContent = group.name;
+  }
 
   content.appendChild(icon);
   content.appendChild(label);
 
-  content.addEventListener('click', () => {
-    selectTreeItem(content, { type: 'group', ...group });
-  });
+  // Add action buttons
+  const actions = document.createElement('div');
+  actions.className = 'tree-item-actions';
 
+  if (type === 'active') {
+    // Save button for active groups
+    const saveBtn = document.createElement('button');
+    saveBtn.className = 'tree-action-btn save-btn';
+    saveBtn.textContent = '💾';
+    saveBtn.title = 'Save this group';
+    saveBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      saveTabGroup(group);
+    });
+    actions.appendChild(saveBtn);
+
+    // Click to show tabs
+    content.addEventListener('click', () => {
+      selectTreeItem(content, { type: 'group', ...group });
+    });
+  } else {
+    // Restore button for saved groups
+    const restoreBtn = document.createElement('button');
+    restoreBtn.className = 'tree-action-btn restore-btn';
+    restoreBtn.textContent = '↻';
+    restoreBtn.title = 'Restore this group';
+    restoreBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      restoreTabGroup(group);
+    });
+    actions.appendChild(restoreBtn);
+
+    // Delete button for saved groups
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'tree-action-btn delete-btn';
+    deleteBtn.textContent = '×';
+    deleteBtn.title = 'Delete saved group';
+    deleteBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (confirm(`Delete saved group "${group.name}"?`)) {
+        deleteSavedTabGroup(group.id);
+      }
+    });
+    actions.appendChild(deleteBtn);
+
+    // Click to show tabs
+    content.addEventListener('click', () => {
+      selectTreeItem(content, { type: 'saved', ...group });
+    });
+  }
+
+  content.appendChild(actions);
   li.appendChild(content);
   return li;
 }
@@ -1518,17 +1675,20 @@ function selectTreeItem(element, data) {
   contentGrid.innerHTML = '';
 
   if (data.type === 'group') {
-    // Render tabs in group
+    // Render tabs in active group
     chrome.tabs.query({ groupId: data.id }, (tabs) => {
       tabs.forEach(tab => {
         contentGrid.appendChild(createContentCard(tab));
       });
     });
+  } else if (data.type === 'saved') {
+    // Render tabs in saved group
+    data.tabs.forEach(tab => {
+      contentGrid.appendChild(createContentCard(tab));
+    });
   } else if (data.children) {
     // Render bookmarks in folder
     data.children.forEach(child => {
-      // Only show actual bookmarks, not subfolders (or maybe show folders too?)
-      // Let's show both
       contentGrid.appendChild(createContentCard(child));
     });
   }

@@ -926,6 +926,66 @@ body {
   display: block;
 }
 
+/* Tree section headers */
+.tree-section-header {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: rgba(255, 255, 255, 0.4);
+  padding: 12px 12px 6px 12px;
+  margin-top: 12px;
+}
+
+.tree-section-header:first-child {
+  margin-top: 0;
+}
+
+/* Tree item actions */
+.tree-item-actions {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.tree-item-content:hover .tree-item-actions {
+  opacity: 1;
+}
+
+.tree-action-btn {
+  background: rgba(255, 255, 255, 0.15);
+  border: none;
+  border-radius: 4px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 14px;
+  transition: all 0.2s ease;
+  padding: 0;
+}
+
+.tree-action-btn:hover {
+  background: rgba(255, 255, 255, 0.25);
+  transform: scale(1.1);
+}
+
+.tree-action-btn.save-btn:hover {
+  background: rgba(76, 175, 80, 0.3);
+}
+
+.tree-action-btn.restore-btn:hover {
+  background: rgba(33, 150, 243, 0.3);
+}
+
+.tree-action-btn.delete-btn:hover {
+  background: rgba(244, 67, 54, 0.3);
+}
+
 /* Content Area (Right Side) */
 .content-area {
   flex: 1;
