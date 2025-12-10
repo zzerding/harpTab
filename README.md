@@ -46,9 +46,11 @@ Integrated bookmark management, intelligent search, useful widgets, and advanced
 
 #### Custom Bookmarks
 - **Manual Addition**: Add up to 10 custom bookmarks
+- **Quick Add**: Right-click or click extension icon to instantly add current page
 - **Full Control**: Customize names and URLs
 - **Drag to Reorder**: Support for drag-and-drop reordering (coming soon)
 - **Favicon Display**: Automatically fetches website icons
+- **Duplicate Detection**: Prevents adding the same URL twice
 
 #### Bookmark Tree View
 - **Scroll to View**: Scroll down to see your complete Chrome bookmark tree
@@ -237,10 +239,14 @@ Click the ⚙️ button in the top right to open the settings panel:
 - Click bookmarks to visit directly
 
 #### Custom Bookmarks
-- Click "+ Add Bookmark" to add new bookmarks
-- Enter name and URL
+- **Quick Add Methods**:
+  - Click extension icon in toolbar to add current page
+  - Right-click on any page → "Add to Quick Bookmarks"
+  - Click "+ Add Bookmark" button on new tab page
+- Enter name and URL (when adding manually)
 - Click ✎ to edit bookmark info
 - Click × to delete bookmarks
+- Maximum 10 custom bookmarks
 
 #### Bookmark Tree (Scroll to View)
 - Scroll down the page to see your complete Chrome bookmark tree
@@ -445,6 +451,8 @@ This extension uses pure HTML/CSS/JS, no webpack, frameworks, or compilation nee
   - Separate display for Top Sites and Custom Bookmarks
   - Custom names for top sites
   - Improved edit and delete functionality
+  - **Quick Add Bookmark**: Right-click or extension icon to instantly add current page
+  - Duplicate detection prevents adding same URL twice
 - 🎨 **UI Optimization**
   - Second screen sidebar for tab groups and bookmark tree
   - Improved content grid view

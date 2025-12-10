@@ -545,6 +545,12 @@ chrome.runtime.onInstalled.addListener(() => {
     title: 'Pin/Unpin Tab',
     contexts: ['page']
   });
+
+  chrome.contextMenus.create({
+    id: 'addBookmark',
+    title: 'Add to Quick Bookmarks',
+    contexts: ['page']
+  });
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
@@ -552,7 +558,72 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     await suspendTab(tab.id);
   } else if (info.menuItemId === 'pinTab') {
     await chrome.tabs.update(tab.id, { pinned: !tab.pinned });
+  } else if (info.menuItemId === 'addBookmark') {
+    addToCustomBookmarks(tab);
   }
+});
+
+// ============================================================================
+// QUICK BOOKMARK
+// ============================================================================
+// Valid 1x1 transparent PNG for reliability
+const NOTIFICATION_ICON = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+function generateId() {
+  return Date.now().toString(36) + Math.random().toString(36).substr(2);
+}
+
+async function addToCustomBookmarks(tab) {
+  if (!tab.url || !tab.title) return;
+
+  // Get existing bookmarks
+  const result = await chrome.storage.sync.get(['customBookmarks']);
+  let customBookmarks = result.customBookmarks || [];
+
+  // Check limit
+  if (customBookmarks.length >= 10) {
+    chrome.notifications.create('bookmark-limit-' + Date.now(), {
+      type: 'basic',
+      iconUrl: NOTIFICATION_ICON,
+      title: 'Harp Tab',
+      message: 'Custom bookmarks limit reached (max 10).',
+    });
+    return;
+  }
+
+  // Check duplicates
+  const exists = customBookmarks.some(b => b.url === tab.url);
+  if (exists) {
+    chrome.notifications.create('bookmark-duplicate-' + Date.now(), {
+      type: 'basic',
+      iconUrl: NOTIFICATION_ICON,
+      title: 'Harp Tab',
+      message: 'This page is already bookmarked.',
+    });
+    return;
+  }
+
+  // Add bookmark
+  customBookmarks.push({
+    id: generateId(),
+    name: tab.title,
+    url: tab.url
+  });
+
+  await chrome.storage.sync.set({ customBookmarks });
+
+  // Notify success
+  chrome.notifications.create('bookmark-success-' + Date.now(), {
+    type: 'basic',
+    iconUrl: NOTIFICATION_ICON,
+    title: 'Harp Tab',
+    message: 'Bookmark added successfully!',
+  });
+}
+
+// Handle extension icon click
+chrome.action.onClicked.addListener((tab) => {
+  addToCustomBookmarks(tab);
 });
 
 console.log('TabBro background service worker loaded');
