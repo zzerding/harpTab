@@ -11,6 +11,9 @@
 </head>
 
 <body>
+  <!-- Toast notification container -->
+  <div id="toast-container"></div>
+
   <!-- Wallpaper container -->
   <div id="wallpaper"></div>
 
@@ -148,8 +151,10 @@
 
       <div class="settings-section">
         <h3>Weather</h3>
-        <input type="text" id="weather-location" placeholder="City name (e.g., London)">
-        <small>Leave empty to use default</small>
+        <input type="text" id="weather-api-key" placeholder="OpenWeatherMap API Key">
+        <small>Get your free key at <a href="https://openweathermap.org/api" target="_blank" style="color: rgba(255,255,255,0.9);">openweathermap.org</a></small>
+        <input type="text" id="weather-location" placeholder="City name (e.g., London)" style="margin-top: 10px;">
+        <small>Leave empty to use default (London)</small>
         <button id="clear-weather-cache-btn" style="margin-top: 10px;">Clear Weather Cache</button>
         <small>Use this to force refresh weather data</small>
       </div>

@@ -7,6 +7,76 @@
   box-sizing: border-box;
 }
 
+/* Toast Notifications */
+#toast-container {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.toast {
+  padding: 14px 24px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  color: #333;
+  font-size: 14px;
+  font-weight: 500;
+  animation: toastSlideIn 0.3s ease-out;
+  pointer-events: auto;
+  max-width: 400px;
+  text-align: center;
+}
+
+.toast.success {
+  border-left: 4px solid #4caf50;
+}
+
+.toast.error {
+  border-left: 4px solid #f44336;
+}
+
+.toast.info {
+  border-left: 4px solid #2196f3;
+}
+
+.toast.warning {
+  border-left: 4px solid #ff9800;
+}
+
+.toast.fade-out {
+  animation: toastSlideOut 0.3s ease-in forwards;
+}
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes toastSlideOut {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+}
+
 html {
   scroll-snap-type: y mandatory;
   scroll-behavior: smooth;
@@ -251,9 +321,77 @@ body {
 /* Bookmarks grid */
 .bookmarks-grid {
   display: grid;
-  grid-template-columns: repeat(10, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
   gap: 12px;
   width: 100%;
+}
+
+@media (min-width: 1200px) {
+  .bookmarks-grid {
+    grid-template-columns: repeat(10, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .bookmarks-grid {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  
+  .clock {
+    font-size: 56px;
+    margin-bottom: 24px;
+  }
+  
+  .search-container {
+    margin-bottom: 40px;
+  }
+  
+  .bookmark-icon {
+    width: 40px;
+    height: 40px;
+  }
+  
+  .bookmark-name {
+    font-size: 11px;
+  }
+  
+  .widgets {
+    grid-template-columns: 1fr;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .bookmarks-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  
+  .clock {
+    font-size: 42px;
+    margin-bottom: 20px;
+  }
+  
+  .container {
+    padding: 12px;
+  }
+  
+  .bookmark-item {
+    padding: 8px 4px;
+  }
+  
+  .bookmark-icon {
+    width: 36px;
+    height: 36px;
+    margin-bottom: 6px;
+  }
+  
+  .settings-btn {
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+  }
 }
 
 .bookmark-item {
@@ -1150,5 +1288,54 @@ body {
 
   60% {
     transform: translateX(-50%) translateY(-5px);
+  }
+}
+
+/* Responsive: Second Screen */
+@media (max-width: 900px) {
+  .second-screen {
+    flex-direction: column;
+    padding: 20px;
+    height: auto;
+    min-height: 100vh;
+  }
+  
+  .sidebar {
+    width: 100%;
+    height: auto;
+    max-height: 40vh;
+    position: relative;
+    top: 0;
+  }
+  
+  .content-area {
+    height: auto;
+    min-height: 50vh;
+  }
+  
+  .content-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .second-screen {
+    padding: 12px;
+    gap: 16px;
+  }
+  
+  .content-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  
+  .content-card {
+    padding: 12px;
+  }
+  
+  .card-icon {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 8px;
   }
 }

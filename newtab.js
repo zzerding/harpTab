@@ -2,6 +2,23 @@
 // ABOUTME: Handles bookmarks CRUD, search, clock updates, todos, and widgets using chrome.storage API
 
 // ============================================================================
+// TOAST NOTIFICATIONS
+// ============================================================================
+function showToast(message, type = 'info', duration = 3000) {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+  
+  container.appendChild(toast);
+  
+  setTimeout(() => {
+    toast.classList.add('fade-out');
+    setTimeout(() => toast.remove(), 300);
+  }, duration);
+}
+
+// ============================================================================
 // DATA STRUCTURES
 // ============================================================================
 // bookmarks: Array<{id: string, name: string, url: string, icon: string}>
@@ -80,50 +97,60 @@ document.getElementById('find-duplicates-btn').addEventListener('click', async (
       const message = `Found ${response.duplicates.length} duplicate URL(s). Close them?`;
       if (confirm(message)) {
         const closeResponse = await chrome.runtime.sendMessage({ action: 'closeDuplicates' });
-        alert(`Closed ${closeResponse.closed} duplicate tabs`);
+        showToast(`Closed ${closeResponse.closed} duplicate tabs`, 'success');
         updateTabStats();
       }
     } else {
-      alert('No duplicate tabs found!');
+      showToast('No duplicate tabs found!', 'info');
     }
   } catch (error) {
     console.error('Find duplicates error:', error);
-    alert('Failed to find duplicates');
+    showToast('Failed to find duplicates', 'error');
   }
 });
 
 document.getElementById('suspend-heavy-btn').addEventListener('click', async () => {
   try {
     await chrome.runtime.sendMessage({ action: 'suspendAllHeavy' });
-    alert('Heavy tabs suspended');
+    showToast('Heavy tabs suspended', 'success');
     updateTabStats();
   } catch (error) {
     console.error('Suspend heavy tabs error:', error);
-    alert('Failed to suspend tabs');
+    showToast('Failed to suspend tabs', 'error');
   }
 });
 
 document.getElementById('reopen-closed-btn').addEventListener('click', async () => {
   try {
     await chrome.runtime.sendMessage({ action: 'reopenLastClosed' });
+    showToast('Last closed tab reopened', 'success');
   } catch (error) {
     console.error('Reopen closed tab error:', error);
-    alert('Failed to reopen last closed tab');
+    showToast('Failed to reopen last closed tab', 'error');
   }
 });
 
 // ============================================================================
 // CLOCK
 // ============================================================================
+let lastClockMinute = -1;
+
 function updateClock() {
   const now = new Date();
-  const hours = String(now.getHours()).padStart(2, '0');
-  const minutes = String(now.getMinutes()).padStart(2, '0');
-  document.getElementById('clock').textContent = `${hours}:${minutes}`;
+  const currentMinute = now.getMinutes();
+  
+  // Only update DOM if minute has changed
+  if (currentMinute !== lastClockMinute) {
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(currentMinute).padStart(2, '0');
+    document.getElementById('clock').textContent = `${hours}:${minutes}`;
+    lastClockMinute = currentMinute;
+  }
 }
 
 updateClock();
-setInterval(updateClock, 1000);
+// Check every 5 seconds instead of every second (sufficient for minute precision)
+setInterval(updateClock, 5000);
 
 // ============================================================================
 // SEARCH
@@ -132,6 +159,7 @@ setInterval(updateClock, 1000);
 let settings = {
   searchEngine: 'google',
   weatherLocation: '',
+  weatherApiKey: '', // User's own OpenWeatherMap API key
   showWeather: true,
   showTodos: true,
   showNotes: true,
@@ -564,7 +592,7 @@ let topSitesCustomNames = {}; // Store custom names for top sites
 let editingBookmark = null; // Track which bookmark is being edited
 
 function generateId() {
-  return Date.now().toString(36) + Math.random().toString(36).substr(2);
+  return Date.now().toString(36) + Math.random().toString(36).substring(2);
 }
 
 function getFaviconUrl(url) {
@@ -716,7 +744,7 @@ function createBookmarkElement(bookmark, isTopSite) {
 // Add a new custom bookmark
 function addCustomBookmark(name, url) {
   if (customBookmarks.length >= 10) {
-    alert('Maximum 10 custom bookmarks allowed');
+    showToast('Maximum 10 custom bookmarks allowed', 'warning');
     return;
   }
 
@@ -870,6 +898,7 @@ function saveSettings() {
 function populateSettingsForm() {
   document.getElementById('search-engine-select').value = settings.searchEngine;
   document.getElementById('weather-location').value = settings.weatherLocation;
+  document.getElementById('weather-api-key').value = settings.weatherApiKey || '';
   document.getElementById('show-weather').checked = settings.showWeather;
   document.getElementById('show-todos').checked = settings.showTodos;
   document.getElementById('show-notes').checked = settings.showNotes;
@@ -918,18 +947,18 @@ document.getElementById('add-engine-btn').addEventListener('click', () => {
   const urlTemplate = document.getElementById('engine-url').value.trim();
 
   if (!name || !keyword || !urlTemplate) {
-    alert('Please fill in all fields');
+    showToast('Please fill in all fields', 'warning');
     return;
   }
 
   if (!urlTemplate.includes('{query}')) {
-    alert('URL template must contain {query} placeholder');
+    showToast('URL template must contain {query} placeholder', 'warning');
     return;
   }
 
   // Check for duplicate keyword
   if (settings.customSearchEngines.find(e => e.keyword === keyword)) {
-    alert('Keyword already exists');
+    showToast('Keyword already exists', 'warning');
     return;
   }
 
@@ -982,6 +1011,7 @@ window.addEventListener('click', (e) => {
 saveSettingsBtn.addEventListener('click', () => {
   settings.searchEngine = document.getElementById('search-engine-select').value;
   settings.weatherLocation = document.getElementById('weather-location').value.trim();
+  settings.weatherApiKey = document.getElementById('weather-api-key').value.trim();
   settings.showWeather = document.getElementById('show-weather').checked;
   settings.showTodos = document.getElementById('show-todos').checked;
   settings.showNotes = document.getElementById('show-notes').checked;
@@ -1001,8 +1031,23 @@ saveSettingsBtn.addEventListener('click', () => {
   applySettings();
   settingsModal.classList.remove('active');
 
+  showToast('Settings saved', 'success');
+
   // Reload weather if location changed
   loadWeather();
+});
+
+// Close modals with Escape key
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (modal.classList.contains('active')) {
+      modal.classList.remove('active');
+      editingBookmark = null;
+    }
+    if (settingsModal.classList.contains('active')) {
+      settingsModal.classList.remove('active');
+    }
+  }
 });
 
 // Wallpaper upload
@@ -1160,21 +1205,34 @@ notesTextarea.addEventListener('input', () => {
 // ============================================================================
 // WEATHER
 // ============================================================================
-// Note: Get your own API key from https://openweathermap.org/api
-// This demo key has limited requests - replace with your own for production use
-const WEATHER_API_KEY = '81b54fc10e8ae40742849b6c44a8e4fc';
-const WEATHER_CACHE_DURATION = 60 * 60 * 1000; // 60 minutes (increased from 30)
+const WEATHER_CACHE_DURATION = 60 * 60 * 1000; // 60 minutes
 const WEATHER_ERROR_CACHE_DURATION = 2 * 60 * 60 * 1000; // 2 hours for errors
 
 async function loadWeather() {
   const weatherInfo = document.getElementById('weather-info');
+
+  // Check if API key is configured
+  if (!settings.weatherApiKey) {
+    weatherInfo.innerHTML = `
+      <div style="font-size: 13px; line-height: 1.6;">
+        <div style="margin-bottom: 8px;">Weather requires an API key</div>
+        <div style="font-size: 11px; opacity: 0.8;">
+          Get your free key at
+          <a href="https://openweathermap.org/api" target="_blank" style="color: white; text-decoration: underline;">
+            openweathermap.org
+          </a>
+          <br>Then add it in Settings → Weather
+        </div>
+      </div>
+    `;
+    return;
+  }
 
   try {
     // Check cache first
     const cached = await getCachedWeather();
     if (cached) {
       if (cached.error) {
-        // Cached error state
         weatherInfo.innerHTML = `<div style="font-size: 14px; opacity: 0.8;">${cached.error}</div>`;
         return;
       }
@@ -1182,15 +1240,12 @@ async function loadWeather() {
       return;
     }
 
-    // Get location from settings or use default
     const location = settings.weatherLocation || 'London';
-
     weatherInfo.textContent = 'Loading weather...';
 
-    // Fetch weather data
     const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(
       location
-    )}&units=metric&appid=${WEATHER_API_KEY}`;
+    )}&units=metric&appid=${settings.weatherApiKey}`;
 
     const response = await fetch(url);
 
