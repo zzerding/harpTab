@@ -2,6 +2,27 @@
 // ABOUTME: Handles bookmarks CRUD, search, clock updates, todos, and widgets using chrome.storage API
 
 // ============================================================================
+// SVG ICONS (Lucide Icons)
+// ============================================================================
+const ICONS = {
+  folder: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>',
+  link: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+  tabs: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4z"/><path d="M14 4h6v6h-6z"/><path d="M4 14h6v6H4z"/><path d="M14 14h6v6h-6z"/></svg>',
+  save: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>',
+  archive: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>',
+  globe: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+  star: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+  clock: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+  fileText: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>',
+  refresh: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
+  x: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>',
+  check: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  checkSquare: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+  square: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/></svg>',
+  edit: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
+};
+
+// ============================================================================
 // TOAST NOTIFICATIONS
 // ============================================================================
 function showToast(message, type = 'info', duration = 3000) {
@@ -443,11 +464,11 @@ function renderSuggestions(suggestions) {
     const typeLabel = document.createElement('span');
     typeLabel.className = 'suggestion-type';
     const typeIcons = {
-      bookmark: '★',
-      history: '🕐',
-      tab: '📑'
+      bookmark: ICONS.star,
+      history: ICONS.clock,
+      tab: ICONS.fileText
     };
-    typeLabel.textContent = typeIcons[suggestion.type] || '';
+    typeLabel.innerHTML = typeIcons[suggestion.type] || '';
 
     // Add visit count badge for high-traffic sites
     if (suggestion.visitCount && suggestion.visitCount > 10) {
@@ -653,7 +674,7 @@ function renderTopSites() {
   for (let i = topSites.length; i < 10; i++) {
     const placeholder = document.createElement('div');
     placeholder.className = 'bookmark-item bookmark-placeholder';
-    placeholder.style.opacity = '0.3';
+    placeholder.setAttribute('aria-hidden', 'true');
     grid.appendChild(placeholder);
   }
 }
@@ -672,7 +693,7 @@ function renderCustomBookmarks() {
   for (let i = customBookmarks.length; i < 10; i++) {
     const placeholder = document.createElement('div');
     placeholder.className = 'bookmark-item bookmark-placeholder';
-    placeholder.style.opacity = '0.3';
+    placeholder.setAttribute('aria-hidden', 'true');
     grid.appendChild(placeholder);
   }
 }
@@ -681,6 +702,7 @@ function renderCustomBookmarks() {
 function createBookmarkElement(bookmark, isTopSite) {
   const item = document.createElement('div');
   item.className = 'bookmark-item';
+  item.setAttribute('role', 'listitem');
 
   const icon = document.createElement('div');
   icon.className = 'bookmark-icon';
@@ -689,7 +711,13 @@ function createBookmarkElement(bookmark, isTopSite) {
   if (faviconUrl) {
     const img = document.createElement('img');
     img.src = faviconUrl;
-    img.alt = bookmark.title || bookmark.name;
+    img.alt = '';
+    img.width = 28;
+    img.height = 28;
+    // Fall back to initial letter on load error
+    img.addEventListener('error', () => {
+      icon.textContent = (bookmark.title || bookmark.name || '?').charAt(0).toUpperCase();
+    });
     icon.appendChild(img);
   } else {
     icon.textContent = (bookmark.title || bookmark.name || '?').charAt(0).toUpperCase();
@@ -708,7 +736,8 @@ function createBookmarkElement(bookmark, isTopSite) {
   // Edit button
   const editBtn = document.createElement('button');
   editBtn.className = 'bookmark-edit';
-  editBtn.textContent = '✎';
+  editBtn.innerHTML = ICONS.edit;
+  editBtn.setAttribute('aria-label', 'Edit bookmark');
   editBtn.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -718,7 +747,8 @@ function createBookmarkElement(bookmark, isTopSite) {
   // Delete button
   const deleteBtn = document.createElement('button');
   deleteBtn.className = 'bookmark-delete';
-  deleteBtn.textContent = '×';
+  deleteBtn.innerHTML = ICONS.x;
+  deleteBtn.setAttribute('aria-label', 'Delete bookmark');
   deleteBtn.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -1111,14 +1141,16 @@ function renderTodos() {
     li.className = todo.completed ? 'completed' : '';
 
     const checkbox = document.createElement('span');
-    checkbox.textContent = todo.completed ? '☑' : '☐';
+    checkbox.className = 'todo-checkbox';
+    checkbox.innerHTML = todo.completed ? ICONS.checkSquare : ICONS.square;
 
     const text = document.createElement('span');
     text.textContent = todo.text;
 
     const deleteBtn = document.createElement('button');
     deleteBtn.className = 'todo-delete';
-    deleteBtn.textContent = '×';
+    deleteBtn.innerHTML = ICONS.x;
+    deleteBtn.setAttribute('aria-label', 'Delete todo');
     deleteBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       deleteTodo(todo.id);
@@ -1563,9 +1595,9 @@ function createTreeItem(node, expanded = false) {
   const icon = document.createElement('span');
   icon.className = 'tree-icon';
   if (node.children) {
-    icon.textContent = '📁';
+    icon.innerHTML = ICONS.folder;
   } else {
-    icon.textContent = '🔗';
+    icon.innerHTML = ICONS.link;
   }
 
   // Toggle arrow for folders
@@ -1646,10 +1678,10 @@ function createTabGroupItem(group, type = 'active') {
   icon.className = 'tree-icon';
 
   if (type === 'active') {
-    icon.textContent = '📑';
+    icon.innerHTML = ICONS.tabs;
     icon.style.color = group.color;
   } else {
-    icon.textContent = '💾';
+    icon.innerHTML = ICONS.archive;
     icon.style.color = 'rgba(255, 255, 255, 0.6)';
   }
 
@@ -1671,8 +1703,9 @@ function createTabGroupItem(group, type = 'active') {
     // Save button for active groups
     const saveBtn = document.createElement('button');
     saveBtn.className = 'tree-action-btn save-btn';
-    saveBtn.textContent = '💾';
+    saveBtn.innerHTML = ICONS.save;
     saveBtn.title = 'Save this group';
+    saveBtn.setAttribute('aria-label', 'Save this group');
     saveBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       saveTabGroup(group);
@@ -1687,8 +1720,9 @@ function createTabGroupItem(group, type = 'active') {
     // Restore button for saved groups
     const restoreBtn = document.createElement('button');
     restoreBtn.className = 'tree-action-btn restore-btn';
-    restoreBtn.textContent = '↻';
+    restoreBtn.innerHTML = ICONS.refresh;
     restoreBtn.title = 'Restore this group';
+    restoreBtn.setAttribute('aria-label', 'Restore this group');
     restoreBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       restoreTabGroup(group);
@@ -1698,8 +1732,9 @@ function createTabGroupItem(group, type = 'active') {
     // Delete button for saved groups
     const deleteBtn = document.createElement('button');
     deleteBtn.className = 'tree-action-btn delete-btn';
-    deleteBtn.textContent = '×';
+    deleteBtn.innerHTML = ICONS.x;
     deleteBtn.title = 'Delete saved group';
+    deleteBtn.setAttribute('aria-label', 'Delete saved group');
     deleteBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       if (confirm(`Delete saved group "${group.name}"?`)) {
@@ -1770,13 +1805,13 @@ function createContentCard(item) {
   icon.className = 'card-icon';
 
   if (item.children) {
-    icon.textContent = '📁';
+    icon.innerHTML = ICONS.folder;
   } else {
     const img = document.createElement('img');
     img.src = getFaviconUrl(item.url || '');
     img.onerror = () => {
       img.style.display = 'none';
-      icon.textContent = '🌐';
+      icon.innerHTML = ICONS.globe;
     };
     icon.appendChild(img);
   }
