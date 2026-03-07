@@ -681,10 +681,10 @@ body {
 /* Widgets */
 .widgets {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 20px;
   width: 100%;
-  max-width: 800px;
+  max-width: 1080px;
 }
 
 .widget {
@@ -696,6 +696,41 @@ body {
   padding: 20px;
   min-height: 150px;
   transition: box-shadow var(--transition-normal);
+}
+
+@media (max-height: 860px) {
+  .container {
+    justify-content: flex-start;
+    padding-top: 20px;
+    padding-bottom: 20px;
+  }
+
+  .clock {
+    font-size: 72px;
+    margin-bottom: 24px;
+  }
+
+  .search-container {
+    margin-bottom: 36px;
+  }
+
+  .bookmarks-section {
+    margin-bottom: 20px;
+    gap: 14px;
+  }
+
+  .add-bookmark-btn {
+    margin-bottom: 20px;
+  }
+
+  .widgets {
+    gap: 14px;
+  }
+
+  .widget {
+    min-height: 132px;
+    padding: 16px;
+  }
 }
 
 .widget:hover {

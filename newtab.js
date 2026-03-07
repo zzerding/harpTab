@@ -918,6 +918,8 @@ function loadSettings() {
     }
     applySettings();
     populateSettingsForm();
+    // Load weather only after settings are available (weatherApiKey is async-loaded)
+    loadWeather();
   });
 }
 
@@ -1237,28 +1239,14 @@ notesTextarea.addEventListener('input', () => {
 // ============================================================================
 // WEATHER
 // ============================================================================
+// Demo key for quick testing. User key in Settings takes precedence.
+const DEFAULT_WEATHER_API_KEY = '81b54fc10e8ae40742849b6c44a8e4fc';
 const WEATHER_CACHE_DURATION = 60 * 60 * 1000; // 60 minutes
 const WEATHER_ERROR_CACHE_DURATION = 2 * 60 * 60 * 1000; // 2 hours for errors
 
 async function loadWeather() {
   const weatherInfo = document.getElementById('weather-info');
-
-  // Check if API key is configured
-  if (!settings.weatherApiKey) {
-    weatherInfo.innerHTML = `
-      <div style="font-size: 13px; line-height: 1.6;">
-        <div style="margin-bottom: 8px;">Weather requires an API key</div>
-        <div style="font-size: 11px; opacity: 0.8;">
-          Get your free key at
-          <a href="https://openweathermap.org/api" target="_blank" style="color: white; text-decoration: underline;">
-            openweathermap.org
-          </a>
-          <br>Then add it in Settings → Weather
-        </div>
-      </div>
-    `;
-    return;
-  }
+  const activeWeatherApiKey = settings.weatherApiKey || DEFAULT_WEATHER_API_KEY;
 
   try {
     // Check cache first
@@ -1277,7 +1265,7 @@ async function loadWeather() {
 
     const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(
       location
-    )}&units=metric&appid=${settings.weatherApiKey}`;
+    )}&units=metric&appid=${activeWeatherApiKey}`;
 
     const response = await fetch(url);
 
@@ -1391,7 +1379,6 @@ loadTopSites();
 loadCustomBookmarks();
 loadTodos();
 loadNotes();
-loadWeather();
 loadWallpaper();
 updateTabStats();
 
